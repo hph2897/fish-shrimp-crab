@@ -1,0 +1,4056 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>魚蝦蟹</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Microsoft JhengHei", "PingFang HK", "PingFang TC", sans-serif;
+    background: #e7e1d5;
+    background-image: radial-gradient(ellipse at 50% 30%, #f2ede2 0%, #e7e1d5 60%, #d9d0bf 100%);
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 12px 10px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    color: #222;
+  }
+  .mat {
+    background: #fff;
+    background-image:
+      linear-gradient(90deg, transparent 24.8%, rgba(0,0,0,.035) 25%, transparent 25.2%, transparent 74.8%, rgba(0,0,0,.03) 75%, transparent 75.2%),
+      repeating-linear-gradient(0deg, rgba(0,0,0,.006) 0 1px, transparent 1px 3px);
+    border: 1px solid #ddd6c8;
+    border-radius: 2px;
+    padding: 12px;
+    max-width: 640px;
+    width: 100%;
+    box-shadow: 0 10px 28px rgba(80,64,32,.22), 0 2px 6px rgba(80,64,32,.14);
+    position: relative;
+  }
+  .mat::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,.025), transparent 18%, transparent 82%, rgba(0,0,0,.03));
+    pointer-events: none;
+  }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 2px 6px 8px;
+    font-size: .85rem;
+    color: #888;
+    position: relative;
+  }
+  .topbar strong { color: #c62828; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  .topbar .hint { color: #a89a7c; font-size: .75rem; letter-spacing: 1px; }
+  @media (max-width: 420px) { .topbar .hint { display: none; } }
+
+  .dice-area {
+    display: flex; justify-content: center; gap: clamp(8px, 3vw, 14px);
+    margin: 2px 0 10px;
+    min-height: clamp(64px, 20vw, 84px);
+    align-items: center;
+    position: relative;
+    z-index: 5;
+  }
+  .die {
+    width: clamp(64px, 20vw, 82px); height: clamp(64px, 20vw, 82px);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    background: #fff;
+    border: 1px solid #d8cfc0;
+    box-shadow: 0 2px 0 #d8cfc0, 0 5px 10px rgba(80,64,32,.12);
+    user-select: none;
+    position: relative;
+    font-size: 1.4rem; color: #c9bfa8;
+    transition: transform .32s ease, opacity .12s ease;
+  }
+  /* 骰盅冚落後完全遮住三粒骰，揭盅升起先再顯示，確保冇邊角露出 */
+  .dice-area.cup-covered .die { opacity: 0; }
+  .dice-area.gathered .die:nth-child(1) { transform: translateX(clamp(34px, 11vw, 46px)); }
+  .dice-area.gathered .die:nth-child(3) { transform: translateX(clamp(-46px, -11vw, -34px)); }
+  .die::after {
+    content: "";
+    position: absolute; inset: 3px;
+    border: 1px solid rgba(0,0,0,.04);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .die svg { width: 66%; height: 66%; position: relative; z-index: 1; }
+  .die.rolling svg { animation: dieJitter .12s infinite; }
+  @keyframes dieJitter {
+    0% { transform: rotate(-6deg) translateY(0); }
+    50% { transform: rotate(6deg) translateY(-3px); }
+    100% { transform: rotate(-6deg) translateY(0); }
+  }
+  .dice-area.settling .die svg { animation: dieSettle .5s ease; }
+  .dice-area.settling .die:nth-child(2) svg { animation-delay: .06s; }
+  .dice-area.settling .die:nth-child(3) svg { animation-delay: .12s; }
+  @keyframes dieSettle {
+    0% { transform: translateY(-7px) scale(1.06); }
+    45% { transform: translateY(2px) scale(.97); }
+    70% { transform: translateY(-2px) scale(1.01); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  /* 骰盅：深啡黑圓頂盅，仿傳統紙枱搖骰 */
+  .cup-shadow {
+    position: absolute; left: 50%; bottom: 2px;
+    width: clamp(205px, 62vw, 258px); height: 26px;
+    transform: translateX(-50%) scale(.7);
+    background: radial-gradient(ellipse at center, rgba(30,18,8,.42) 0%, rgba(30,18,8,.18) 55%, transparent 72%);
+    border-radius: 50%;
+    opacity: 0; pointer-events: none; z-index: 2;
+    transition: opacity .25s ease, transform .35s ease;
+  }
+  .dice-area.cup-active .cup-shadow { opacity: 1; transform: translateX(-50%) scale(1); }
+  .dice-area.cup-revealing .cup-shadow { opacity: 0; transform: translateX(-50%) scale(.75); }
+  .dice-cup {
+    position: absolute; left: 50%; top: 50%;
+    width: clamp(248px, 74vw, 305px);
+    transform: translate(-50%, -54%);
+    transform-origin: 50% 88%;
+    opacity: 0; pointer-events: none; z-index: 6;
+    filter: drop-shadow(0 10px 14px rgba(40,24,10,.35));
+    transition: opacity .18s ease;
+  }
+  .dice-cup svg { display: block; width: 100%; height: auto; }
+  .dice-cup.is-in { opacity: 1; animation: cupDrop .38s cubic-bezier(.2,.9,.3,1.15); }
+  .dice-cup.is-shaking { opacity: 1; animation: cupShake 1.3s ease-in-out; }
+  .dice-cup.is-paused { opacity: 1; }
+  .dice-cup.is-lifting { opacity: 0; animation: cupLift .62s cubic-bezier(.3,.7,.3,1) forwards; }
+  @keyframes cupDrop {
+    0% { transform: translate(-50%, -135%) rotate(-5deg) scale(.94); opacity: 0; }
+    25% { opacity: 1; }
+    78% { transform: translate(-50%, -50%) rotate(1.5deg) scale(1.01,.97); opacity: 1; }
+    100% { transform: translate(-50%, -54%) rotate(0deg) scale(1); opacity: 1; }
+  }
+  @keyframes cupShake {
+    0% { transform: translate(-50%, -54%) rotate(0deg); }
+    6% { transform: translate(calc(-50% - 11px), -58%) rotate(-6deg); }
+    13% { transform: translate(calc(-50% + 11px), -52%) rotate(6deg); }
+    20% { transform: translate(calc(-50% - 12px), -59%) rotate(-6.5deg); }
+    27% { transform: translate(calc(-50% + 12px), -51%) rotate(6.5deg); }
+    34% { transform: translate(calc(-50% - 11px), -58%) rotate(-6deg); }
+    41% { transform: translate(calc(-50% + 11px), -52%) rotate(6deg); }
+    48% { transform: translate(calc(-50% - 10px), -57%) rotate(-5deg); }
+    55% { transform: translate(calc(-50% + 10px), -52%) rotate(5deg); }
+    62% { transform: translate(calc(-50% - 8px), -56%) rotate(-4deg); }
+    69% { transform: translate(calc(-50% + 8px), -53%) rotate(4deg); }
+    76% { transform: translate(calc(-50% - 6px), -55%) rotate(-3deg); }
+    83% { transform: translate(calc(-50% + 5px), -53%) rotate(2.5deg); }
+    90% { transform: translate(calc(-50% - 3px), -54%) rotate(-1.5deg); }
+    100% { transform: translate(-50%, -54%) rotate(0deg); }
+  }
+  @keyframes cupLift {
+    0% { transform: translate(-50%, -54%) rotate(0deg); opacity: 1; }
+    35% { transform: translate(-46%, -82%) rotate(-7deg); opacity: 1; }
+    100% { transform: translate(-34%, -155%) rotate(-16deg) scale(.96); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .die.rolling svg, .dice-area.settling .die svg,
+    .dice-cup.is-in, .dice-cup.is-shaking, .dice-cup.is-lifting,
+    .chip-group { animation: none; }
+    .cell, .controls button, .chip, .chip .pchip, .pchip.flying, .die, .cup-shadow, .dice-cup { transition: none; }
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 1px;
+    border: none;
+    background: rgba(198,40,40,.55);
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .cell {
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    transition: background .15s, box-shadow .15s;
+    min-height: clamp(112px, 32vw, 140px);
+    min-width: 0;
+    position: relative;
+    background: #fff;
+    font: inherit;
+    padding: 5px 2px 20px;
+  }
+  .cell:hover { background: #fffaf4; }
+  .cell:active { background: #fff1e2; }
+  .cell:focus-visible { outline: 2px solid #c62828; outline-offset: -2px; z-index: 1; }
+  .cell.active {
+    background: #fff0f0;
+    box-shadow: inset 0 0 0 2px #c62828;
+  }
+  .cell.hit { background: #eef7ee; box-shadow: inset 0 0 0 2px #2e7d32; }
+  .cell > svg { width: clamp(56px, 16.5vw, 78px); height: clamp(56px, 16.5vw, 78px); pointer-events: none; }
+  /* 枱面下注：籌碼圖案堆，唔顯示金額數字；顏色代表邊位玩家 */
+  .cell .amt {
+    position: absolute;
+    bottom: 3px; left: 0; right: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3px;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .chip-group {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    animation: chipGroupIn .35s ease both;
+  }
+  @keyframes chipGroupIn {
+    0% { transform: translateY(-7px) scale(.88); opacity: .3; }
+    60% { transform: translateY(1px) scale(1.03); opacity: 1; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+  .chip-stack {
+    position: relative; flex: none;
+    --topsz: 30px;
+    width: var(--topsz);
+    height: calc(var(--topsz) + (var(--n, 1) - 1) * var(--step, 10px));
+  }
+  .chip-stack.top50 { --topsz: 33px; }
+  .chip-stack.top100 { --topsz: 36px; }
+  .cell .amt.many .chip-stack { --topsz: 20px; }
+  .cell .amt.many .chip-stack.top50 { --topsz: 22px; }
+  .cell .amt.many .chip-stack.top100 { --topsz: 25px; }
+  @media (max-width: 420px) {
+    .chip-stack { --topsz: 26px; }
+    .chip-stack.top50 { --topsz: 29px; }
+    .chip-stack.top100 { --topsz: 32px; }
+    .cell .amt.many .chip-stack { --topsz: 17px; }
+    .cell .amt.many .chip-stack.top50 { --topsz: 19px; }
+    .cell .amt.many .chip-stack.top100 { --topsz: 21px; }
+  }
+  .chip-stack .pchip { position: absolute; left: 50%; }
+  .chip-owner {
+    font-size: .62rem; font-weight: bold; line-height: 1.25;
+    color: var(--chip-dark, #8e1414);
+    background: rgba(255,255,255,.88);
+    border: 1px solid var(--chip, #d32f2f);
+    padding: 0 4px; border-radius: 999px;
+    max-width: 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cell .amt .pchip.d10 { --sz: 30px; }
+  .cell .amt .pchip.d50 { --sz: 33px; }
+  .cell .amt .pchip.d100 { --sz: 36px; }
+  .cell .amt.many .pchip.d10 { --sz: 20px; }
+  .cell .amt.many .pchip.d50 { --sz: 22px; }
+  .cell .amt.many .pchip.d100 { --sz: 25px; }
+  .cell .amt.many .chip-owner { max-width: 30px; font-size: .56rem; padding: 0 2px; }
+  @media (max-width: 420px) {
+    .cell .amt .pchip.d10 { --sz: 26px; }
+    .cell .amt .pchip.d50 { --sz: 29px; }
+    .cell .amt .pchip.d100 { --sz: 32px; }
+    .cell .amt.many .pchip.d10 { --sz: 17px; }
+    .cell .amt.many .pchip.d50 { --sz: 19px; }
+    .cell .amt.many .pchip.d100 { --sz: 21px; }
+  }
+
+  /* 籌碼圖案：圓形籌碼，白邊斑點＋內圈，面值印喺籌碼面；顏色 = 玩家，大小／邊紋 = 面值 */
+  .pchip {
+    position: relative;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: none;
+    width: var(--sz, 30px); height: var(--sz, 30px);
+    border-radius: 50%;
+    background: repeating-conic-gradient(#fff 0deg 14deg, var(--chip, #d32f2f) 14deg 45deg);
+    box-shadow: 0 2px 3px rgba(60,40,10,.38), inset 0 0 0 1px rgba(0,0,0,.2);
+    color: #fff; font-weight: 900; line-height: 1;
+    user-select: none;
+  }
+  .pchip.d50 { background: repeating-conic-gradient(#fff 0deg 10deg, var(--chip, #d32f2f) 10deg 36deg); }
+  .pchip.d100 {
+    background: repeating-conic-gradient(#fff 0deg 7deg, var(--chip, #d32f2f) 7deg 30deg);
+    box-shadow: 0 2px 3px rgba(60,40,10,.38), inset 0 0 0 2px rgba(212,175,55,.9);
+  }
+  .pchip::before {
+    content: ""; position: absolute; inset: 17%;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 35% 28%, rgba(255,255,255,.38), rgba(255,255,255,0) 55%),
+      var(--chip, #d32f2f);
+    border: 1.5px dashed rgba(255,255,255,.92);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.28);
+  }
+  .pchip.d100::before { border-color: #f2d06b; }
+  .pchip .pval {
+    position: relative; z-index: 1;
+    font-size: calc(var(--sz, 30px) * .35);
+    text-shadow: 0 1px 1px rgba(0,0,0,.5);
+    font-variant-numeric: tabular-nums;
+  }
+  .pchip.d100 .pval { font-size: calc(var(--sz, 30px) * .3); }
+  .pchip.flying {
+    position: fixed; z-index: 80; pointer-events: none; margin: 0;
+    transition: transform .45s cubic-bezier(.3,.7,.3,1), opacity .45s ease;
+    will-change: transform;
+  }
+  .cell .name { display: none; }
+
+  .center-title {
+    grid-column: 2 / span 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    padding: 4px;
+    background: #fff;
+    font-family: "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", "PingFang HK", serif;
+    font-size: clamp(1.5rem, 6.8vw, 2.15rem);
+    font-weight: 900;
+    letter-spacing: .12em;
+    line-height: 1.28;
+    text-align: center;
+    user-select: none;
+  }
+  .center-title .center-line {
+    direction: rtl;
+    unicode-bidi: bidi-override;
+    background: linear-gradient(180deg, #e53935 0%, #f57c00 55%, #c62828 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    filter: drop-shadow(1px 1px 0 rgba(198,40,40,.15));
+  }
+  .tl { grid-column: 1; grid-row: 1; }
+  .tr { grid-column: 4; grid-row: 1; }
+  .b1 { grid-column: 1; grid-row: 2; }
+  .b2 { grid-column: 2; grid-row: 2; }
+  .b3 { grid-column: 3; grid-row: 2; }
+  .b4 { grid-column: 4; grid-row: 2; }
+
+  /* 籌碼選擇：三粒自己顏色嘅籌碼圖案，面值越大粒越大 */
+  .chips {
+    display: flex; align-items: flex-end; gap: 4px;
+    margin: 4px 0 10px; position: relative;
+  }
+  .chips .label { font-size: .82rem; color: #888; letter-spacing: 1px; flex: none; padding-bottom: 16px; }
+  .chip {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    padding: 8px 0 4px;
+    border-radius: 14px;
+  }
+  .chip .pchip {
+    --sz: clamp(50px, 14.5vw, 60px);
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+    filter: saturate(.72) opacity(.78);
+  }
+  .chip[data-chip="50"] .pchip { --sz: clamp(56px, 16vw, 66px); }
+  .chip[data-chip="100"] .pchip { --sz: clamp(62px, 17.5vw, 72px); }
+  .chip:hover .pchip { filter: none; transform: translateY(-3px); }
+  .chip.selected .pchip {
+    filter: none;
+    transform: translateY(-8px) scale(1.08);
+    box-shadow: 0 10px 13px rgba(60,40,10,.38), 0 0 0 3px #fff, 0 0 0 6px var(--chip-dark, #8e1414);
+  }
+  .chip:active .pchip { transform: translateY(-4px) scale(1.03); }
+  .chip:focus-visible { outline: 2px solid #c62828; outline-offset: 2px; }
+
+  .controls { display: flex; gap: 8px; position: relative; }
+  .controls button {
+    padding: 12px 8px;
+    min-height: 48px;
+    border: none;
+    border-radius: 4px;
+    font-size: .95rem;
+    font-weight: bold;
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: .15s;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .roll-btn {
+    flex: 2;
+    background: #c62828; color: #fff;
+    box-shadow: 0 2px 0 #8e1c1c;
+    font-size: 1.05rem;
+  }
+  .roll-btn:hover:not(:disabled) { background: #e03535; }
+  .roll-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 #8e1c1c; }
+  .roll-btn:disabled { background: #aaa; box-shadow: 0 2px 0 #777; cursor: not-allowed; }
+  .clear-btn, .reset-btn {
+    flex: 1;
+    background: #eee7d6; color: #666;
+    box-shadow: 0 2px 0 #cfc6b0;
+  }
+  .clear-btn:hover, .reset-btn:hover { background: #f5efe0; }
+  .clear-btn:active, .reset-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #cfc6b0; }
+  @media (max-width: 420px) {
+    .controls button { letter-spacing: 1px; font-size: .85rem; padding: 12px 4px; }
+    .roll-btn { font-size: 1rem; }
+  }
+
+  .result {
+    text-align: center;
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background: #fff;
+    border: 1px solid #e2d9c4;
+    min-height: 44px;
+    display: flex; flex-direction: column; justify-content: center;
+    font-size: .85rem;
+    line-height: 1.5;
+    color: #333;
+    position: relative;
+  }
+  .result hr { border: none; border-top: 1px solid #e2d9c4; margin: 5px 0; width: 100%; }
+  .win { color: #2e7d32; font-weight: bold; }
+  .lose { color: #c62828; }
+  .muted { color: #999; }
+  [hidden] { display: none !important; }
+
+  .top-row {
+    display: flex; gap: 8px; align-items: stretch; position: relative;
+    margin: 2px 0 10px; flex-wrap: wrap;
+  }
+  .mode-tabs {
+    display: flex; gap: 0; position: relative; flex: 1 1 150px; min-width: 0;
+    border: 1.5px solid #c62828; border-radius: 4px; overflow: hidden;
+    background: #fff;
+  }
+  .music-btn {
+    flex: none; min-height: 44px; padding: 0 14px;
+    border: 1.5px solid #c62828; border-radius: 4px;
+    background: #fff8ec; color: #c62828;
+    font: inherit; font-weight: bold; font-size: .92rem; letter-spacing: 1px;
+    cursor: pointer; transition: .15s; white-space: nowrap;
+  }
+  .music-btn:hover { background: #fff1e2; }
+  .music-btn.off {
+    border-style: dashed; border-color: #c9bfa8;
+    background: #fff; color: #a89a7c;
+  }
+  .music-btn:focus-visible { outline: 2px solid #8e1c1c; outline-offset: 2px; }
+  @media (max-width: 420px) {
+    .music-btn { padding: 0 10px; font-size: .85rem; }
+    .mode-tabs button { letter-spacing: 1px; font-size: .9rem; }
+  }
+  .mode-tabs button {
+    flex: 1; min-height: 44px; border: none; background: transparent;
+    font: inherit; font-weight: bold; font-size: .95rem; letter-spacing: 2px;
+    color: #8a7a55; cursor: pointer; transition: .15s;
+  }
+  .mode-tabs button + button { border-left: 1px dashed #d8cbb0; }
+  .mode-tabs button.selected { background: #c62828; color: #fff; }
+  .mode-tabs button:focus-visible { outline: 2px solid #8e1c1c; outline-offset: -2px; }
+
+  .online-panel {
+    position: relative;
+    border: 1px solid #e2d9c4; border-radius: 4px;
+    background: #fff;
+    padding: 12px; margin-bottom: 10px;
+  }
+  .online-status {
+    font-size: .85rem; line-height: 1.5; color: #666;
+    margin-bottom: 10px; min-height: 1.5em;
+  }
+  .online-status.ok { color: #2e7d32; }
+  .online-status.error { color: #c62828; font-weight: bold; }
+  .online-status:last-child { margin-bottom: 0; }
+  .field label {
+    display: block; font-size: .8rem; color: #888; letter-spacing: 1px; margin-bottom: 5px;
+  }
+  .field input, .invite-row input {
+    width: 100%; min-height: 46px; padding: 10px 12px;
+    border: 1.5px dashed #c9bfa8; border-radius: 4px;
+    background: #fdfcf8; color: #222;
+    font: inherit; font-size: 16px;
+  }
+  .field input:focus, .invite-row input:focus { outline: 2px solid #c62828; outline-offset: 1px; border-style: solid; }
+  #roomCodeInput { text-transform: uppercase; letter-spacing: 4px; font-weight: bold; text-align: center; }
+  .online-btn {
+    min-height: 46px; padding: 10px 16px; border: none; border-radius: 4px;
+    font: inherit; font-weight: bold; font-size: .95rem; letter-spacing: 2px;
+    cursor: pointer; transition: .15s; white-space: nowrap;
+  }
+  .online-btn.primary { background: #c62828; color: #fff; box-shadow: 0 2px 0 #8e1c1c; }
+  .online-btn.primary:hover:not(:disabled) { background: #e03535; }
+  .online-btn.secondary { background: #eee7d6; color: #666; box-shadow: 0 2px 0 #cfc6b0; }
+  .online-btn.secondary:hover:not(:disabled) { background: #f5efe0; }
+  .online-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 #8e1c1c; }
+  .online-btn:disabled { background: #aaa; color: #fff; box-shadow: 0 2px 0 #777; cursor: not-allowed; }
+  .online-btn:focus-visible { outline: 2px solid #c62828; outline-offset: 2px; }
+  .create-row { display: flex; gap: 8px; align-items: end; margin-bottom: 4px; }
+  .create-row .field { flex: 1; min-width: 0; }
+  .join-row { display: flex; gap: 8px; align-items: end; }
+  .join-row .field { flex: 1; min-width: 0; }
+  .or-divider {
+    display: flex; align-items: center; gap: 10px;
+    color: #a89a7c; font-size: .8rem; letter-spacing: 2px; margin: 12px 0;
+  }
+  .or-divider::before, .or-divider::after {
+    content: ""; flex: 1; border-top: 1px dashed #d8cbb0;
+  }
+  .online-note { font-size: .78rem; color: #a89a7c; line-height: 1.6; margin-top: 10px; }
+
+  .room-head {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .room-head .room-label { font-size: .82rem; color: #888; letter-spacing: 1px; }
+  .room-code {
+    font-size: 1.5rem; font-weight: 900; letter-spacing: 5px; color: #c62828;
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .room-head .spacer { flex: 1; }
+  .invite-row { display: flex; gap: 8px; }
+  .invite-row input { flex: 1; min-width: 0; font-size: .85rem; color: #666; }
+  @media (max-width: 420px) {
+    .create-row, .join-row { flex-direction: column; align-items: stretch; }
+    .invite-row { flex-direction: column; }
+    .invite-row input { font-size: 16px; }
+  }
+
+  .players-panel { position: relative; margin-bottom: 10px; }
+  .players-title { font-size: .82rem; color: #888; letter-spacing: 1px; margin: 0 2px 6px; }
+  .players-list {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 6px;
+  }
+  .player-card {
+    border: 1px dashed #d8cbb0; border-radius: 4px; background: #fff;
+    padding: 7px 9px; min-width: 0;
+  }
+  .player-card.me { border: 1.5px solid #c62828; background: #fff8ec; }
+  .player-name {
+    font-weight: bold; font-size: .9rem; color: #333;
+    display: flex; align-items: center; gap: 5px; min-width: 0;
+  }
+  .player-name .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge {
+    flex: none; font-size: .65rem; font-weight: bold; letter-spacing: 1px;
+    padding: 1px 5px; border-radius: 999px;
+    background: #c62828; color: #fff;
+  }
+  .badge.you { background: #eee7d6; color: #8a7a55; }
+  .player-stats { font-size: .76rem; color: #888; margin-top: 3px; font-variant-numeric: tabular-nums; line-height: 1.5; }
+  .player-stats strong { color: #c62828; }
+
+  .cell.others { box-shadow: inset 0 0 0 2px #d8cbb0; }
+  .cell.active.others { box-shadow: inset 0 0 0 2px #c62828; }
+  /* 玩家名旁嘅顏色籌碼標記，同枱面嗰堆籌碼同色 */
+  .color-dot {
+    flex: none; position: relative;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: repeating-conic-gradient(#fff 0deg 20deg, var(--chip, #d32f2f) 20deg 45deg);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.22), 0 1px 2px rgba(60,40,10,.3);
+  }
+  .color-dot::after {
+    content: ""; position: absolute; inset: 4px; border-radius: 50%;
+    background: var(--chip, #d32f2f);
+  }
+  .player-card.banker .color-dot {
+    box-shadow: 0 0 0 2px #d4af37, inset 0 0 0 1px rgba(0,0,0,.22), 0 1px 2px rgba(60,40,10,.3);
+  }
+  .controls button:disabled { cursor: not-allowed; opacity: .65; }
+  .clear-btn:disabled, .reset-btn:disabled { background: #ddd6c4; }
+  .result .outcome-list { text-align: left; margin: 2px auto 0; max-width: 420px; }
+  .result .outcome-row {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 2px 0; font-variant-numeric: tabular-nums;
+  }
+  .result .outcome-row .who { min-width: 0; overflow-wrap: anywhere; }
+  .result .outcome-row > span:last-child { flex: none; text-align: right; }
+
+  /* 莊家／玩家角色 */
+  .role-bar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    position: relative; margin-bottom: 10px;
+  }
+  .role-bar .role-label { font-size: .82rem; color: #888; letter-spacing: 1px; flex: none; }
+  .role-tabs {
+    display: flex; flex: 1; min-width: 180px;
+    border: 1.5px solid #8a6d1f; border-radius: 4px; overflow: hidden; background: #fff;
+  }
+  .role-tabs button {
+    flex: 1; min-height: 42px; border: none; background: transparent;
+    font: inherit; font-weight: bold; font-size: .95rem; letter-spacing: 2px;
+    color: #8a7a55; cursor: pointer; transition: .15s;
+  }
+  .role-tabs button + button { border-left: 1px dashed #d8cbb0; }
+  .role-tabs button.selected { background: #8a6d1f; color: #fff; }
+  .role-tabs button:disabled { cursor: not-allowed; opacity: .6; }
+  .role-tabs button:focus-visible { outline: 2px solid #8a6d1f; outline-offset: -2px; }
+  .role-note { font-size: .78rem; color: #a89a7c; line-height: 1.5; flex-basis: 100%; }
+  .role-status { font-size: .88rem; color: #666; flex: 1; min-width: 160px; line-height: 1.5; }
+  .role-status strong { color: #8a6d1f; }
+  .badge.banker { background: #b8860b; color: #fff; }
+  .player-card.banker { border: 1.5px solid #b8860b; background: #fff8e1; }
+  .player-card.me.banker { border-color: #b8860b; box-shadow: inset 0 0 0 1px #c62828; }
+  .chip:disabled { cursor: not-allowed; opacity: .45; }
+  .create-role { margin-top: 10px; }
+  .badge.bankrupt { background: #424242; color: #fff; }
+  .player-card.bankrupt { opacity: .62; background: #f5f5f5; }
+  .bankrupt-note { color: #b71c1c; font-weight: bold; }
+
+  /* ---------- 開始頁面 ---------- */
+  .home-btn {
+    flex: none; min-height: 44px; padding: 0 12px;
+    border: 1.5px dashed #c9bfa8; border-radius: 4px;
+    background: #fff; color: #8a7a55;
+    font: inherit; font-weight: bold; font-size: .9rem; letter-spacing: 1px;
+    cursor: pointer; transition: .15s; white-space: nowrap;
+  }
+  .home-btn:hover { background: #fff8ec; color: #c62828; }
+  .home-btn:focus-visible { outline: 2px solid #c62828; outline-offset: 2px; }
+  @media (max-width: 420px) { .home-btn { padding: 0 8px; font-size: .82rem; } }
+
+  .start-page {
+    position: relative; z-index: 1;
+    border: 1.5px solid rgba(198,40,40,.6);
+    padding: 12px 16px 18px;
+    text-align: center;
+  }
+  .start-page::after {
+    content: ""; position: absolute; inset: 5px;
+    border: 1px solid rgba(198,40,40,.32);
+    pointer-events: none;
+  }
+  .start-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: relative; z-index: 2; }
+  .start-motto {
+    display: flex; align-items: center; gap: 12px;
+    margin: 10px 4px 2px;
+    color: #c62828; font-weight: bold; letter-spacing: .35em; text-indent: .35em;
+    font-family: "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", "PingFang HK", serif;
+    font-size: clamp(.92rem, 4.2vw, 1.1rem); white-space: nowrap;
+  }
+  .start-motto::before, .start-motto::after {
+    content: ""; flex: 1; border-top: 1px solid rgba(198,40,40,.5);
+  }
+  .start-title {
+    font-family: "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", "PingFang HK", serif;
+    font-size: clamp(3.6rem, 18vw, 5.4rem);
+    font-weight: 900; line-height: 1.12; letter-spacing: .1em; text-indent: .1em;
+    background: linear-gradient(180deg, #e53935 0%, #f57c00 55%, #c62828 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    filter: drop-shadow(2px 2px 0 rgba(198,40,40,.16));
+  }
+  .start-hero {
+    display: grid; grid-template-columns: 62px 1fr 62px;
+    align-items: center; gap: 4px;
+    margin: 4px 0 2px; position: relative; z-index: 1;
+  }
+  .start-symbols { display: flex; flex-direction: column; gap: 8px; }
+  .start-symbol { color: #8a7a55; font-size: .72rem; letter-spacing: 2px; text-indent: 2px; line-height: 1.2; }
+  .start-symbol-icon { display: block; }
+  .start-symbol-icon svg { width: 52px; height: 52px; display: block; margin: 0 auto 1px; }
+  .start-cup-wrap { position: relative; padding-bottom: 12px; }
+  .start-cup {
+    width: min(238px, 54vw); margin: 0 auto;
+    filter: drop-shadow(0 10px 14px rgba(40,24,10,.32));
+    animation: startCupBob 2.6s ease-in-out infinite;
+    transform-origin: 50% 88%;
+  }
+  .start-cup svg { display: block; width: 100%; height: auto; }
+  .start-cup-shadow {
+    position: absolute; left: 50%; bottom: 2px;
+    width: min(210px, 48vw); height: 22px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse at center, rgba(30,18,8,.4) 0%, rgba(30,18,8,.16) 55%, transparent 72%);
+    border-radius: 50%;
+    animation: startCupShadow 2.6s ease-in-out infinite;
+  }
+  @keyframes startCupBob {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    30% { transform: translateY(-7px) rotate(-2.2deg); }
+    55% { transform: translateY(-9px) rotate(1.6deg); }
+    78% { transform: translateY(-3px) rotate(-1deg); }
+  }
+  @keyframes startCupShadow {
+    0%, 100% { transform: translateX(-50%) scale(1); opacity: 1; }
+    45% { transform: translateX(-50%) scale(.84); opacity: .72; }
+  }
+  @media (max-width: 420px) {
+    .start-page { padding: 10px 10px 16px; }
+    .start-hero { grid-template-columns: 54px 1fr 54px; }
+    .start-symbol-icon svg { width: 46px; height: 46px; }
+  }
+  .start-payout {
+    border-top: 1px dashed rgba(198,40,40,.45);
+    border-bottom: 1px dashed rgba(198,40,40,.45);
+    padding: 8px 4px; margin: 8px 2px 14px;
+    color: #8a7a55; font-size: .9rem; letter-spacing: 1px; line-height: 1.6;
+  }
+  .start-payout strong { color: #c62828; }
+  .start-invite {
+    position: relative; z-index: 2;
+    border: 2px solid #c62828; border-radius: 4px;
+    background: #fff0f0; padding: 14px 14px 16px; margin: 0 2px 14px;
+  }
+  .start-invite .invite-label { color: #8a7a55; font-size: .85rem; letter-spacing: 2px; }
+  .start-invite .invite-code {
+    color: #c62828; font-size: 2rem; font-weight: 900;
+    letter-spacing: 7px; text-indent: 7px; line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+  .start-actions { display: grid; gap: 10px; position: relative; z-index: 2; margin: 0 2px; }
+  .start-btn {
+    min-height: 58px; padding: 9px 12px;
+    border-radius: 4px; cursor: pointer; font: inherit;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    transition: .15s;
+  }
+  .start-btn .start-btn-main { font-size: 1.18rem; font-weight: 900; letter-spacing: 5px; text-indent: 5px; line-height: 1.25; }
+  .start-btn .start-btn-sub { font-size: .78rem; letter-spacing: 1px; opacity: .85; }
+  .start-btn.primary { background: #c62828; color: #fff; border: none; box-shadow: 0 3px 0 #8e1c1c; }
+  .start-btn.primary:hover { background: #e03535; }
+  .start-btn.secondary { background: #fff; color: #c62828; border: 2px solid #c62828; box-shadow: 0 3px 0 rgba(198,40,40,.35); }
+  .start-btn.secondary:hover { background: #fff8ec; }
+  .start-btn.ghost {
+    min-height: 48px; background: transparent; color: #8a7a55;
+    border: 1.5px dashed #c9bfa8; flex-direction: row;
+  }
+  .start-btn.ghost .start-btn-main { font-size: 1rem; letter-spacing: 4px; text-indent: 4px; }
+  .start-btn.ghost:hover { background: #fff8ec; color: #c62828; }
+  .start-btn:active { transform: translateY(1px); }
+  .start-btn:focus-visible { outline: 2px solid #8e1c1c; outline-offset: 2px; }
+  .start-btn.join { width: 100%; }
+  .start-note { margin-top: 12px; color: #a89a7c; font-size: .78rem; letter-spacing: 1px; line-height: 1.6; }
+  @media (prefers-reduced-motion: reduce) {
+    .start-cup, .start-cup-shadow { animation: none; }
+    .start-btn, .home-btn { transition: none; }
+  }
+
+  /* 玩法說明 */
+  .rules-overlay {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(40,26,12,.55);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px 12px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+  }
+  .rules-card {
+    background: #fff; border: 1.5px solid rgba(198,40,40,.6); border-radius: 2px;
+    max-width: 520px; width: 100%; max-height: 88dvh; overflow-y: auto;
+    padding: 20px 20px 16px; text-align: left;
+    box-shadow: 0 14px 36px rgba(40,24,10,.4);
+  }
+  .rules-card h2 {
+    font-family: "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", "PingFang HK", serif;
+    color: #c62828; font-size: 1.7rem; letter-spacing: .2em; text-align: center; margin-bottom: 4px;
+  }
+  .rules-card .rules-motto { text-align: center; color: #a89a7c; font-size: .82rem; letter-spacing: 3px; margin-bottom: 14px; }
+  .rules-card h3 { color: #c62828; font-size: 1rem; letter-spacing: 2px; margin: 16px 0 6px; }
+  .rules-card h3:first-of-type { margin-top: 0; }
+  .rules-card p, .rules-card li { font-size: .92rem; line-height: 1.75; color: #333; }
+  .rules-card ul { padding-left: 1.3em; }
+  .rules-payout { border-top: 1px dashed #d8cbb0; margin-top: 8px; }
+  .rules-payout .rules-row {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 6px 2px; border-bottom: 1px dashed #d8cbb0;
+    font-size: .92rem; font-variant-numeric: tabular-nums;
+  }
+  .rules-payout .rules-row strong { color: #2e7d32; white-space: nowrap; }
+  .rules-close {
+    width: 100%; min-height: 50px; margin-top: 18px;
+    background: #c62828; color: #fff; border: none; border-radius: 4px;
+    font: inherit; font-weight: bold; font-size: 1rem; letter-spacing: 4px; text-indent: 4px;
+    cursor: pointer; box-shadow: 0 2px 0 #8e1c1c;
+  }
+  .rules-close:hover { background: #e03535; }
+  .rules-close:focus-visible { outline: 2px solid #8e1c1c; outline-offset: 2px; }
+
+  /* 語言切換 中文 / English */
+  .lang-toggle {
+    display: inline-flex; flex: none;
+    border: 1.5px solid #c62828; border-radius: 4px; overflow: hidden; background: #fff;
+  }
+  .lang-toggle button {
+    border: none; background: transparent; font: inherit; font-weight: bold;
+    font-size: .85rem; letter-spacing: 0; padding: 0 12px; min-height: 44px;
+    cursor: pointer; color: #8a7a55; transition: .15s; white-space: nowrap;
+  }
+  .lang-toggle button + button { border-left: 1px dashed #d8cbb0; }
+  .lang-toggle button.selected { background: #c62828; color: #fff; }
+  .lang-toggle button:focus-visible { outline: 2px solid #8e1c1c; outline-offset: -2px; }
+  .top-row .lang-toggle { margin-left: auto; }
+  @media (max-width: 420px) { .lang-toggle button { padding: 0 9px; font-size: .82rem; } }
+  .start-subtitle {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1rem, 4.6vw, 1.25rem); font-weight: bold;
+    letter-spacing: .32em; text-indent: .32em; color: #8a7a55; margin-top: 2px;
+  }
+  .start-motto-gloss { color: #a89a7c; font-size: .8rem; letter-spacing: .5px; margin-top: 4px; }
+  /* English: 收窄字距，長字唔會擠爆掣 */
+  html[lang="en"] .start-btn .start-btn-main,
+  html[lang="en"] .start-btn.ghost .start-btn-main { letter-spacing: 1px; text-indent: 0; }
+  html[lang="en"] .controls button { letter-spacing: .5px; }
+  html[lang="en"] .mode-tabs button { letter-spacing: 0; font-size: .88rem; }
+  html[lang="en"] .online-btn { letter-spacing: .5px; }
+  html[lang="en"] .role-tabs button { letter-spacing: .5px; font-size: .88rem; }
+  html[lang="en"] .rules-card h2 { letter-spacing: 1px; }
+  html[lang="en"] .rules-card h3 { letter-spacing: .5px; }
+  html[lang="en"] .rules-close { letter-spacing: 1px; text-indent: 0; }
+  html[lang="en"] .start-symbol { letter-spacing: 0; text-indent: 0; }
+  html[lang="en"] .field label,
+  html[lang="en"] .players-title,
+  html[lang="en"] .role-label,
+  html[lang="en"] .chips .label,
+  html[lang="en"] .topbar .hint,
+  html[lang="en"] .music-btn,
+  html[lang="en"] .home-btn,
+  html[lang="en"] .or-divider { letter-spacing: 0; }
+  html[lang="en"] .start-invite .invite-label { letter-spacing: 1px; }
+  html[lang="en"] .room-head .room-label { letter-spacing: 0; }
+</style>
+</head>
+<body>
+<main class="mat" data-i18n-aria="ariaMain" aria-label="魚蝦蟹遊戲">
+  <section class="start-page" id="startPage" data-i18n-aria="ariaStart" aria-label="開始頁面">
+    <div class="start-top">
+      <div class="lang-toggle" role="group" data-i18n-aria="ariaLang" aria-label="語言 / Language"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button></div>
+      <button type="button" class="music-btn" id="startMusicBtn" aria-pressed="true" data-i18n-aria="ariaMusic" aria-label="背景音樂開關">♪ 音樂：開</button>
+    </div>
+    <p class="start-motto">大公無私　翹骰不算</p>
+    <p class="start-motto-gloss" id="startMottoGloss" hidden></p>
+    <h1 class="start-title">魚蝦蟹</h1>
+    <p class="start-subtitle" id="startSubtitle" hidden></p>
+    <div class="start-hero" aria-hidden="true">
+      <div class="start-symbols"><div class="start-symbol"><span class="start-symbol-icon" data-start-symbol="gourd"></span><span data-i18n-symbol="gourd">葫蘆</span></div><div class="start-symbol"><span class="start-symbol-icon" data-start-symbol="crab"></span><span data-i18n-symbol="crab">蟹</span></div><div class="start-symbol"><span class="start-symbol-icon" data-start-symbol="fish"></span><span data-i18n-symbol="fish">魚</span></div></div>
+      <div class="start-cup-wrap">
+        <div class="start-cup"><svg viewBox="0 0 280 170" aria-hidden="true">
+            <defs>
+              <linearGradient id="sCupBody" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#6b4a36"/><stop offset=".18" stop-color="#3a261b"/>
+                <stop offset=".45" stop-color="#17100c"/><stop offset=".68" stop-color="#090605"/>
+                <stop offset=".88" stop-color="#2e1f16"/><stop offset="1" stop-color="#54382a"/>
+              </linearGradient>
+              <radialGradient id="sCupTop" cx=".38" cy=".3" r=".85">
+                <stop offset="0" stop-color="#8a6750"/><stop offset=".45" stop-color="#3c281c"/>
+                <stop offset="1" stop-color="#120b08"/>
+              </radialGradient>
+              <linearGradient id="sCupRim" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#5a3d2c"/><stop offset=".25" stop-color="#241610"/>
+                <stop offset=".55" stop-color="#0d0806"/><stop offset=".85" stop-color="#2c1d14"/>
+                <stop offset="1" stop-color="#4a3226"/>
+              </linearGradient>
+              <filter id="sCupSoft" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="5"/>
+              </filter>
+            </defs>
+            <path d="M20 142 C16 94 24 56 50 38 C78 19 202 19 230 38 C256 56 264 94 260 142 Z"
+                  fill="url(#sCupBody)" stroke="#050302" stroke-width="2"/>
+            <ellipse cx="140" cy="44" rx="88" ry="18" fill="url(#sCupTop)" opacity=".85"/>
+            <ellipse cx="102" cy="38" rx="36" ry="9" fill="#ffffff" opacity=".16" filter="url(#sCupSoft)"/>
+            <ellipse cx="88" cy="78" rx="17" ry="42" fill="#ffffff" opacity=".24" filter="url(#sCupSoft)" transform="rotate(-9 88 78)"/>
+            <ellipse cx="80" cy="66" rx="6.5" ry="28" fill="#ffffff" opacity=".34" filter="url(#sCupSoft)" transform="rotate(-9 80 66)"/>
+            <path d="M244 68 C252 90 254 114 252 134" fill="none" stroke="#9c7a5e" stroke-width="3" stroke-linecap="round" opacity=".35"/>
+            <path d="M30 68 C24 92 22 116 24 134" fill="none" stroke="#a87f60" stroke-width="2.5" stroke-linecap="round" opacity=".3"/>
+            <path d="M10 140 L270 140 L264 160 C200 170 80 170 16 160 Z" fill="url(#sCupRim)" stroke="#050302" stroke-width="2"/>
+            <path d="M12 141 C80 149 200 149 268 141" fill="none" stroke="#9c7a5e" stroke-width="2" opacity=".55"/>
+            <path d="M18 158 C84 167 196 167 262 158" fill="none" stroke="#7a5a44" stroke-width="1.6" opacity=".4"/>
+            <ellipse cx="140" cy="160" rx="118" ry="7" fill="#000000" opacity=".32"/>
+          </svg></div>
+        <div class="start-cup-shadow"></div>
+      </div>
+      <div class="start-symbols"><div class="start-symbol"><span class="start-symbol-icon" data-start-symbol="coin"></span><span data-i18n-symbol="coin">金錢</span></div><div class="start-symbol"><span class="start-symbol-icon" data-start-symbol="shrimp"></span><span data-i18n-symbol="shrimp">蝦</span></div><div class="start-symbol"><span class="start-symbol-icon" data-start-symbol="chicken"></span><span data-i18n-symbol="chicken">雞</span></div></div>
+    </div>
+    <p class="start-payout" data-i18n-html="startPayout"><strong>中一賠一 · 中二賠二 · 中三賠三</strong><br>贏咗連本金一齊退回</p>
+
+    <div class="start-invite" id="startInvite" hidden>
+      <p class="invite-label" data-i18n="inviteLabel">朋友邀請你加入房間</p>
+      <p class="invite-code" id="startInviteCode"></p>
+      <button type="button" class="start-btn primary join" id="startJoinBtn">
+        <span class="start-btn-main" id="startJoinLabel">加入房間</span>
+        <span class="start-btn-sub" data-i18n="joinSub">輸入名字即可入枱</span>
+      </button>
+    </div>
+
+    <div class="start-actions">
+      <button type="button" class="start-btn primary" id="startSoloBtn">
+        <span class="start-btn-main" data-i18n="solo">單人玩</span>
+        <span class="start-btn-sub" data-i18n="soloSub">做玩家下注，或做莊對三位電腦玩家</span>
+      </button>
+      <button type="button" class="start-btn secondary" id="startOnlineBtn">
+        <span class="start-btn-main" data-i18n="withFriends">同朋友玩</span>
+        <span class="start-btn-sub" data-i18n="withFriendsSub">開房邀請朋友，或輸入房間碼加入</span>
+      </button>
+      <button type="button" class="start-btn ghost" id="startRulesBtn" aria-haspopup="dialog">
+        <span class="start-btn-main" data-i18n="howToPlay">玩法說明</span>
+      </button>
+    </div>
+    <p class="start-note" data-i18n="startNote">每位玩家開始有 1000 籌碼 · 唔使帳戶</p>
+  </section>
+
+  <div class="rules-overlay" id="rulesOverlay" hidden>
+    <div class="rules-card" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+      <h2 id="rulesTitle" data-i18n="howToPlay">玩法說明</h2>
+      <p class="rules-motto" data-i18n="rulesMotto">大公無私 · 翹骰不算</p>
+      <h3 data-i18n="rulesHowH">點玩</h3>
+      <p data-i18n="rulesHowP">每位玩家開始有 1000 籌碼，同埋有自己專屬顏色嘅籌碼。先揀籌碼（10／50／100，面值越大粒越大），再點枱面六個圖案——葫蘆、金錢、蟹、魚、雞、蝦——落注，你嘅籌碼會一粒粒疊喺圖案上面，可以同時押多個圖案。枱面邊堆籌碼係邊個嘅，睇顏色就知。落好注按「搖骰」，骰盅搖完揭開，開出三粒骰。</p>
+      <h3 data-i18n="rulesPayoutH">派彩</h3>
+      <p data-i18n="rulesPayoutP">你押中嘅圖案喺三粒骰入面出現幾多次，就賠幾多倍，連本金一齊退回；冇出現就輸咗嗰注。</p>
+      <div class="rules-payout">
+        <div class="rules-row"><span data-i18n="rulesRow1L">中一粒（賠一倍）</span><strong data-i18n="rulesRow1R">押 100 → 收 200</strong></div>
+        <div class="rules-row"><span data-i18n="rulesRow2L">中兩粒（賠兩倍）</span><strong data-i18n="rulesRow2R">押 100 → 收 300</strong></div>
+        <div class="rules-row"><span data-i18n="rulesRow3L">中三粒（賠三倍）</span><strong data-i18n="rulesRow3R">押 100 → 收 400</strong></div>
+        <div class="rules-row"><span data-i18n="rulesRow4L">一粒都冇中</span><strong data-i18n="rulesRow4R">押 100 → 輸 100</strong></div>
+      </div>
+      <h3 data-i18n="rulesBankerH">做莊／做玩家</h3>
+      <ul>
+        <li data-i18n="rulesBanker1">全枱只可以有一位莊家。莊家唔使下注，由莊家按「搖骰」開骰。</li>
+        <li data-i18n-html="rulesBanker2">玩家輸嘅注歸莊家；玩家贏，莊家照賠足本金加一／二／三倍，<strong>唔設賠付上限</strong>，落幾多賠幾多。</li>
+        <li data-i18n="rulesBanker3">冇人做莊嗰陣，由系統派彩（同朋友玩就由房主搖骰）。</li>
+        <li data-i18n="rulesBanker4">單人玩可以揀做玩家對系統，或者做莊對三位電腦玩家。</li>
+      </ul>
+      <h3 data-i18n="rulesBankruptH">破產</h3>
+      <p data-i18n="rulesBankruptP">結算之後，邊個嘅籌碼跌到 0 或以下，就即刻破產輸咗出局，唔可以再下注或者做莊；莊家破產即刻落莊。單人做莊破產就直接輸，要重新開始。</p>
+      <button type="button" class="rules-close" id="rulesCloseBtn" data-i18n="rulesClose">明白，開始玩</button>
+    </div>
+  </div>
+
+  <div id="gameScreen" hidden>
+  <div class="top-row">
+    <button type="button" class="home-btn" id="homeBtn" data-i18n="home" data-i18n-aria="ariaHome" aria-label="返回開始頁面">⌂ 主頁</button>
+    <div class="mode-tabs" role="group" data-i18n-aria="ariaMode" aria-label="選擇玩法">
+      <button type="button" id="soloTab" class="selected" aria-pressed="true" data-i18n="solo">單人玩</button>
+      <button type="button" id="onlineTab" aria-pressed="false" data-i18n="tabOnline">同朋友玩</button>
+    </div>
+    <button type="button" class="music-btn" id="musicBtn" aria-pressed="true" data-i18n-aria="ariaMusic" aria-label="背景音樂開關">♪ 音樂：開</button>
+    <div class="lang-toggle" role="group" data-i18n-aria="ariaLang" aria-label="語言 / Language"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="en" aria-pressed="false">English</button></div>
+  </div>
+
+  <section class="online-panel" id="onlinePanel" hidden data-i18n-aria="ariaOnline" aria-label="線上房間">
+    <p class="online-status" id="onlineStatus" role="status" aria-live="polite"></p>
+
+    <div id="onlineSetup">
+      <div class="create-row">
+        <div class="field">
+          <label for="nameInput" data-i18n="yourName">你的名字</label>
+          <input type="text" id="nameInput" maxlength="12" data-i18n-ph="namePlaceholder" placeholder="例如：阿明" autocomplete="nickname">
+        </div>
+        <button type="button" class="online-btn primary" id="createRoomBtn">建立房間</button>
+      </div>
+
+      <div class="role-bar create-role">
+        <span class="role-label" data-i18n="createAs">開房做</span>
+        <div class="role-tabs" role="group" data-i18n-aria="ariaCreateRole" aria-label="開房時選擇做莊或做玩家">
+          <button type="button" id="createAsPlayerBtn" class="selected" aria-pressed="true" data-i18n="bePlayer">做玩家</button>
+          <button type="button" id="createAsBankerBtn" aria-pressed="false" data-i18n="beBanker">做莊</button>
+        </div>
+        <span class="role-note" data-i18n="createRoleNote">做莊：你唔下注，由你搖骰，收輸注、賠贏家；做玩家：照常下注，之後亦可申請做莊（全枱只可有一位莊家）。唔設賠付上限，莊家照賠足；任何人結算後籌碼去到 0 或以下，即刻破產輸咗出局。</span>
+      </div>
+
+      <div class="or-divider" data-i18n="orJoin">或加入朋友的房間</div>
+
+      <div class="join-row">
+        <div class="field">
+          <label for="roomCodeInput" data-i18n="roomCode">房間碼</label>
+          <input type="text" id="roomCodeInput" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        </div>
+        <button type="button" class="online-btn primary" id="joinRoomBtn">加入房間</button>
+      </div>
+
+      <p class="online-note" data-i18n="onlineNote">不用帳戶。每位玩家開始有 1000 籌碼。有莊家時由莊家按「搖骰」開骰，輸注歸莊家、贏家由莊家賠付；無莊家時由房主搖骰、系統派彩。房主需保持此頁開啟，關閉頁面房間便會結束。</p>
+    </div>
+
+    <div id="roomInfo" hidden>
+      <div class="room-head">
+        <span class="room-label" data-i18n="roomCode">房間碼</span>
+        <span class="room-code" id="roomCodeText"></span>
+        <span class="spacer"></span>
+        <button type="button" class="online-btn secondary" id="leaveRoomBtn" data-i18n="leaveRoom">離開房間</button>
+      </div>
+      <div class="invite-row">
+        <input type="text" id="inviteLink" readonly data-i18n-aria="ariaInvite" aria-label="邀請連結">
+        <button type="button" class="online-btn primary" id="copyInviteBtn" data-i18n="copyInvite">複製邀請連結</button>
+      </div>
+      <p class="online-note" data-i18n="inviteNote">將房間碼或邀請連結傳給朋友，他們在另一部裝置開啟便可加入同一枱。</p>
+    </div>
+  </section>
+
+  <div id="gameArea">
+  <div class="topbar">
+    <span><span data-i18n="balanceLabel">籌碼：</span><strong id="balance">1000</strong></span>
+    <span class="hint" data-i18n="hintPayout">中一賠一 · 中二賠二 · 中三賠三</span>
+    <span><span id="totalBetLabel">下注：</span><strong id="totalBet">0</strong></span>
+  </div>
+
+  <div class="role-bar" id="soloRoleBar">
+    <span class="role-label" data-i18n="yourRole">你的角色</span>
+    <div class="role-tabs" role="group" data-i18n-aria="ariaSoloRole" aria-label="單人玩選擇做莊或做玩家">
+      <button type="button" id="soloAsPlayerBtn" class="selected" aria-pressed="true" data-i18n="bePlayer">做玩家</button>
+      <button type="button" id="soloAsBankerBtn" aria-pressed="false" data-i18n="beBanker">做莊</button>
+    </div>
+    <span class="role-note" id="soloRoleNote" data-i18n="soloRoleNote">做玩家：你下注，系統派彩。做莊：三位電腦玩家下注，你搖骰，收輸注、賠贏家。結算後籌碼去到 0 或以下即刻破產輸咗。轉換角色會重置單人枱。</span>
+  </div>
+
+  <div class="role-bar" id="onlineRoleBar" hidden>
+    <span class="role-status" id="onlineRoleStatus" role="status" aria-live="polite"></span>
+    <button type="button" class="online-btn secondary" id="onlineRoleBtn">我要做莊</button>
+  </div>
+
+  <section class="players-panel" id="playersPanel" hidden data-i18n-aria="ariaPlayers" aria-label="玩家名單">
+    <p class="players-title" id="playersTitle">玩家</p>
+    <div class="players-list" id="playersList"></div>
+  </section>
+
+  <div class="dice-area" id="diceArea" aria-live="off">
+    <div class="die">—</div>
+    <div class="die">—</div>
+    <div class="die">—</div>
+    <div class="cup-shadow" aria-hidden="true"></div>
+    <div class="dice-cup" id="diceCup" aria-hidden="true">
+      <svg viewBox="0 0 280 170" aria-hidden="true">
+        <defs>
+          <linearGradient id="cupBody" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#6b4a36"/>
+            <stop offset=".18" stop-color="#3a261b"/>
+            <stop offset=".45" stop-color="#17100c"/>
+            <stop offset=".68" stop-color="#090605"/>
+            <stop offset=".88" stop-color="#2e1f16"/>
+            <stop offset="1" stop-color="#54382a"/>
+          </linearGradient>
+          <radialGradient id="cupTop" cx=".38" cy=".3" r=".85">
+            <stop offset="0" stop-color="#8a6750"/>
+            <stop offset=".45" stop-color="#3c281c"/>
+            <stop offset="1" stop-color="#120b08"/>
+          </radialGradient>
+          <linearGradient id="cupRim" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#5a3d2c"/>
+            <stop offset=".25" stop-color="#241610"/>
+            <stop offset=".55" stop-color="#0d0806"/>
+            <stop offset=".85" stop-color="#2c1d14"/>
+            <stop offset="1" stop-color="#4a3226"/>
+          </linearGradient>
+          <filter id="cupSoft" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="5"/>
+          </filter>
+        </defs>
+        <path d="M20 142 C16 94 24 56 50 38 C78 19 202 19 230 38 C256 56 264 94 260 142 Z"
+              fill="url(#cupBody)" stroke="#050302" stroke-width="2"/>
+        <ellipse cx="140" cy="44" rx="88" ry="18" fill="url(#cupTop)" opacity=".85"/>
+        <ellipse cx="102" cy="38" rx="36" ry="9" fill="#ffffff" opacity=".16" filter="url(#cupSoft)"/>
+        <ellipse cx="88" cy="78" rx="17" ry="42" fill="#ffffff" opacity=".24" filter="url(#cupSoft)"
+                 transform="rotate(-9 88 78)"/>
+        <ellipse cx="80" cy="66" rx="6.5" ry="28" fill="#ffffff" opacity=".34" filter="url(#cupSoft)"
+                 transform="rotate(-9 80 66)"/>
+        <path d="M244 68 C252 90 254 114 252 134" fill="none" stroke="#9c7a5e"
+              stroke-width="3" stroke-linecap="round" opacity=".35"/>
+        <path d="M30 68 C24 92 22 116 24 134" fill="none" stroke="#a87f60"
+              stroke-width="2.5" stroke-linecap="round" opacity=".3"/>
+        <path d="M10 140 L270 140 L264 160 C200 170 80 170 16 160 Z"
+              fill="url(#cupRim)" stroke="#050302" stroke-width="2"/>
+        <path d="M12 141 C80 149 200 149 268 141" fill="none" stroke="#9c7a5e"
+              stroke-width="2" opacity=".55"/>
+        <path d="M18 158 C84 167 196 167 262 158" fill="none" stroke="#7a5a44"
+              stroke-width="1.6" opacity=".4"/>
+        <ellipse cx="140" cy="160" rx="118" ry="7" fill="#000000" opacity=".32"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="chips" role="group" data-i18n-aria="ariaChips" aria-label="選擇籌碼">
+    <span class="label" data-i18n="chipsLabel">籌碼</span>
+    <button type="button" class="chip selected" data-chip="10" aria-pressed="true" aria-label="揀 10 籌碼"><span class="pchip d10" aria-hidden="true"><span class="pval">10</span></span></button>
+    <button type="button" class="chip" data-chip="50" aria-pressed="false" aria-label="揀 50 籌碼"><span class="pchip d50" aria-hidden="true"><span class="pval">50</span></span></button>
+    <button type="button" class="chip" data-chip="100" aria-pressed="false" aria-label="揀 100 籌碼"><span class="pchip d100" aria-hidden="true"><span class="pval">100</span></span></button>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="clear-btn" id="clearBtn" data-i18n="clear">清空</button>
+    <button type="button" class="roll-btn" id="rollBtn">搖 骰</button>
+    <button type="button" class="reset-btn" id="resetBtn">重新開始</button>
+  </div>
+
+  <div class="result" id="result" aria-live="polite"><span class="muted">點圖案下注，再按「搖骰」</span></div>
+  </div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+// 木刻填色圖案：葫蘆、金錢、蟹、魚、雞、蝦（仿傳統紙枱）
+var SVG = {
+  gourd: '<svg viewBox="0 0 100 100" aria-hidden="true">'
+    + '<g stroke="#3d2470" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M58 16 C68 8 82 6 92 12 C84 15 80 20 82 27 C74 24 66 24 58 27 Z" fill="#6a4fa3"/>'
+    + '<path d="M60 22 C72 16 84 16 90 20 M62 27 C72 24 80 25 86 29" fill="none" stroke="#fff" stroke-width="1.6"/>'
+    + '<path d="M84 24 C88 30 88 36 84 41 M78 25 C81 31 80 37 76 41" fill="none" stroke="#4b2e83" stroke-width="1.8"/>'
+    + '<g transform="rotate(-26 48 54)">'
+    + '<path d="M50 10 C40 10 33 19 36 29 C25 35 19 47 23 61 C27 76 38 86 50 86 C62 86 73 76 77 61 C81 47 75 35 64 29 C67 19 60 10 50 10 Z" fill="#5b3a9e"/>'
+    + '<path d="M36 29 C44 34 56 34 64 29 L66 37 C56 42 44 42 34 37 Z" fill="#3d2470"/>'
+    + '<path d="M35 33 C44 38 56 38 65 33" fill="none" stroke="#fff" stroke-width="2"/>'
+    + '<path d="M28 52 C34 68 44 78 56 82 C42 82 30 70 28 52 Z" fill="#3d2470" opacity=".55" stroke="none"/>'
+    + '<path d="M34 46 C38 58 44 68 52 74 M30 58 C35 68 42 75 50 79 M64 44 C68 54 67 65 62 74" fill="none" stroke="#fff" stroke-width="1.7" opacity=".9"/>'
+    + '<path d="M42 16 C46 13 54 13 58 16 M40 22 C46 19 54 19 60 22" fill="none" stroke="#fff" stroke-width="1.6"/>'
+    + '<path d="M50 10 C50 5 54 2 59 3" fill="none" stroke="#3d2470" stroke-width="2.4"/>'
+    + '</g></g></svg>',
+
+  coin: '<svg viewBox="0 0 100 100" aria-hidden="true">'
+    + '<g stroke="#3d2470" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
+    + '<circle cx="50" cy="50" r="37" fill="#f4f0ff"/>'
+    + '<circle cx="50" cy="50" r="31" fill="none" stroke-width="1.5"/>'
+    + '<path d="M50 19 C62 28 72 38 81 50 C72 62 62 72 50 81 C38 72 28 62 19 50 C28 38 38 28 50 19 Z" fill="#6a4fa3"/>'
+    + '<path d="M50 19 C56 33 56 43 50 50 C44 43 44 33 50 19 Z" fill="#fff"/>'
+    + '<path d="M81 50 C67 56 57 56 50 50 C57 44 67 44 81 50 Z" fill="#fff"/>'
+    + '<path d="M50 81 C44 67 44 57 50 50 C56 57 56 67 50 81 Z" fill="#fff"/>'
+    + '<path d="M19 50 C33 44 43 44 50 50 C43 56 33 56 19 50 Z" fill="#fff"/>'
+    + '<path d="M50 40 L60 50 L50 60 L40 50 Z" fill="#4b2e83"/>'
+    + '<path d="M50 45 L55 50 L50 55 L45 50 Z" fill="#fff" stroke="none"/>'
+    + '<path d="M76 20 C82 12 90 10 95 14 C90 17 88 21 89 26 C84 23 80 22 76 24 Z" fill="#5b3a9e"/>'
+    + '<path d="M24 80 C18 88 10 90 5 86 C10 83 12 79 11 74 C16 77 20 78 24 76 Z" fill="#5b3a9e"/>'
+    + '<path d="M79 20 C84 16 89 15 93 16 M21 80 C16 84 11 85 7 84" fill="none" stroke="#fff" stroke-width="1.5"/>'
+    + '</g></svg>',
+
+  crab: '<svg viewBox="0 0 100 100" aria-hidden="true">'
+    + '<g stroke="#1b5e20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M28 44 C14 40 6 48 8 58 L20 56 L12 66 C20 70 28 64 30 54 Z" fill="#2e7d32"/>'
+    + '<path d="M72 44 C86 40 94 48 92 58 L80 56 L88 66 C80 70 72 64 70 54 Z" fill="#2e7d32"/>'
+    + '<path d="M30 58 C18 60 10 68 9 78 L22 72 L18 84 C27 82 32 72 32 62 Z" fill="#43a047"/>'
+    + '<path d="M70 58 C82 60 90 68 91 78 L78 72 L82 84 C73 82 68 72 68 62 Z" fill="#43a047"/>'
+    + '<path d="M35 44 C20 42 9 31 12 17 C18 24 25 27 32 25 C27 31 28 38 35 42 Z" fill="#2e7d32"/>'
+    + '<path d="M65 44 C80 42 91 31 88 17 C82 24 75 27 68 25 C73 31 72 38 65 42 Z" fill="#2e7d32"/>'
+    + '<path d="M16 31 C21 33 25 38 26 44 M84 31 C79 33 75 38 74 44" fill="none" stroke="#fff" stroke-width="1.8"/>'
+    + '<path d="M50 34 C66 34 76 44 74 58 C72 72 62 80 50 80 C38 80 28 72 26 58 C24 44 34 34 50 34 Z" fill="#43a047"/>'
+    + '<path d="M32 46 C40 40 60 40 68 46 C62 52 38 52 32 46 Z" fill="#1b5e20" opacity=".45" stroke="none"/>'
+    + '<path d="M34 58 C42 54 58 54 66 58 M38 68 C45 65 55 65 62 68 M50 42 L50 76 M38 44 C42 54 42 66 38 74 M62 44 C58 54 58 66 62 74" fill="none" stroke="#fff" stroke-width="1.7"/>'
+    + '<circle cx="41" cy="50" r="2.4" fill="#fff" stroke="none"/><circle cx="59" cy="50" r="2.4" fill="#fff" stroke="none"/>'
+    + '<circle cx="41" cy="50" r="1.2" fill="#1b5e20" stroke="none"/><circle cx="59" cy="50" r="1.2" fill="#1b5e20" stroke="none"/>'
+    + '<path d="M43 62 Q50 67 57 62" fill="none" stroke="#fff" stroke-width="2"/>'
+    + '<path d="M42 35 L36 24 M58 35 L64 24" fill="none" stroke-width="2.4"/>'
+    + '<circle cx="35" cy="22" r="3" fill="#2e7d32"/><circle cx="65" cy="22" r="3" fill="#2e7d32"/>'
+    + '</g></svg>',
+
+  fish: '<svg viewBox="0 0 100 100" aria-hidden="true">'
+    + '<g stroke="#8e1414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M62 24 L82 6 L80 24 L92 14 L84 34 C76 30 68 27 62 24 Z" fill="#e53935"/>'
+    + '<path d="M44 30 C36 18 38 8 46 4 C48 14 52 22 58 28 Z" fill="#c62828"/>'
+    + '<path d="M34 88 C22 76 24 54 38 38 C48 27 60 21 70 24 C78 36 76 54 64 68 C54 80 42 90 34 88 Z" fill="#e53935"/>'
+    + '<path d="M38 38 C30 52 30 68 38 82 C28 70 27 52 38 38 Z" fill="#8e1414" opacity=".4" stroke="none"/>'
+    + '<path d="M40 44 Q48 50 56 44 M36 56 Q46 63 58 56 M38 68 Q47 74 57 68 M46 34 Q54 39 62 34" fill="none" stroke="#fff" stroke-width="1.8"/>'
+    + '<path d="M48 40 Q43 52 48 64 M58 36 Q53 50 58 62 M66 34 Q62 46 64 56" fill="none" stroke="#fff" stroke-width="1.5" opacity=".85"/>'
+    + '<path d="M52 58 C60 54 68 56 72 62 C64 66 56 65 52 58 Z" fill="#c62828"/>'
+    + '<path d="M56 60 L68 61 M57 63 L66 64" fill="none" stroke="#fff" stroke-width="1.4"/>'
+    + '<circle cx="40" cy="76" r="3.2" fill="#fff" stroke="none"/><circle cx="40" cy="76" r="1.6" fill="#8e1414" stroke="none"/>'
+    + '<path d="M30 84 Q36 88 43 86 M32 88 C28 92 24 94 20 93 M38 90 C36 95 32 97 28 97" fill="none" stroke-width="2"/>'
+    + '<path d="M44 30 L40 18 M50 26 L48 14 M57 24 L58 12" fill="none" stroke="#fff" stroke-width="1.5"/>'
+    + '</g></svg>',
+
+  chicken: '<svg viewBox="0 0 100 100" aria-hidden="true">'
+    + '<g stroke="#8e1414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M62 48 C58 30 64 14 76 6 C78 22 76 38 70 50 Z" fill="#c62828"/>'
+    + '<path d="M68 50 C70 32 80 18 92 14 C90 30 84 44 76 54 Z" fill="#e53935"/>'
+    + '<path d="M58 52 C50 36 52 20 62 10 C66 24 66 40 64 52 Z" fill="#e53935"/>'
+    + '<path d="M66 44 C66 30 70 18 76 10 M72 46 C76 34 82 24 89 18 M60 46 C57 34 58 22 62 14" fill="none" stroke="#fff" stroke-width="1.6"/>'
+    + '<path d="M38 44 C50 36 68 40 74 54 C79 67 70 79 55 81 C41 83 30 74 31 61 C32 53 34 47 38 44 Z" fill="#e53935"/>'
+    + '<path d="M40 52 C50 46 64 49 69 58 C62 66 48 67 41 61 Z" fill="#c62828"/>'
+    + '<path d="M44 55 Q52 51 60 54 M43 61 Q52 58 62 60 M48 48 Q56 45 64 48" fill="none" stroke="#fff" stroke-width="1.7"/>'
+    + '<path d="M38 46 C32 40 30 30 36 24 C43 18 53 21 55 30 C57 39 50 47 42 48 Z" fill="#e53935"/>'
+    + '<path d="M36 25 C30 20 31 12 37 12 C40 12 41 16 40 19 C42 13 49 12 50 17 C51 21 48 24 45 24" fill="#c62828"/>'
+    + '<path d="M34 31 L20 35 L33 41 Z" fill="#f57c00"/>'
+    + '<path d="M38 42 C34 47 35 53 40 55 C44 51 44 45 41 41 Z" fill="#c62828"/>'
+    + '<circle cx="43" cy="32" r="3" fill="#fff" stroke="none"/><circle cx="43" cy="32" r="1.5" fill="#8e1414" stroke="none"/>'
+    + '<path d="M37 38 Q43 42 49 39 M39 44 Q45 47 50 44" fill="none" stroke="#fff" stroke-width="1.6"/>'
+    + '<path d="M46 80 L44 92 M60 80 L62 92" fill="none" stroke-width="2.6"/>'
+    + '<path d="M44 92 L36 96 M44 92 L43 97 M44 92 L51 96 M62 92 L55 96 M62 92 L63 97 M62 92 L70 95" fill="none" stroke-width="2"/>'
+    + '</g></svg>',
+
+  shrimp: '<svg viewBox="0 0 100 100" aria-hidden="true">'
+    + '<g stroke="#1b5e20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M56 40 C44 28 38 14 42 4 C52 12 58 24 59 38 Z" fill="#a5d6a7"/>'
+    + '<path d="M59 39 C58 23 64 9 74 3 C78 17 74 31 64 41 Z" fill="#81c784"/>'
+    + '<path d="M62 41 C70 27 82 18 93 18 C90 32 80 42 66 45 Z" fill="#a5d6a7"/>'
+    + '<path d="M54 42 C40 36 28 26 25 15 C38 17 49 27 56 39 Z" fill="#c8e6c9"/>'
+    + '<path d="M57 38 C50 27 46 16 46 7 M61 38 C62 25 67 13 73 6 M63 41 C72 31 81 24 90 21 M55 40 C45 34 36 26 29 18" fill="none" stroke="#2e7d32" stroke-width="1.6"/>'
+    + '<path d="M58 42 C70 52 72 66 62 78 C52 89 36 91 27 82" fill="none" stroke="#1b5e20" stroke-width="15"/>'
+    + '<path d="M58 42 C70 52 72 66 62 78 C52 89 36 91 27 82" fill="none" stroke="#43a047" stroke-width="11"/>'
+    + '<path d="M63 48 L55 54 M68 58 L59 62 M67 69 L58 70 M60 79 L53 75 M49 85 L45 78 M38 86 L36 79" fill="none" stroke="#fff" stroke-width="2"/>'
+    + '<path d="M27 82 C20 80 15 74 17 67 C24 66 30 71 31 78 Z" fill="#2e7d32"/>'
+    + '<circle cx="24" cy="74" r="2.6" fill="#fff" stroke="none"/><circle cx="24" cy="74" r="1.3" fill="#1b5e20" stroke="none"/>'
+    + '<path d="M20 68 C12 62 6 62 2 66 M22 65 C16 56 9 52 3 53" fill="none" stroke-width="2"/>'
+    + '<path d="M34 88 L30 96 M44 89 L42 97 M54 85 L55 94" fill="none" stroke-width="2"/>'
+    + '</g></svg>'
+};
+
+var SYMBOLS = [
+  { id: 'gourd',   svg: SVG.gourd,   cls: 'tl', name: '葫蘆', en: 'Gourd' },
+  { id: 'coin',    svg: SVG.coin,    cls: 'tr', name: '金錢', en: 'Coin' },
+  { id: 'crab',    svg: SVG.crab,    cls: 'b1', name: '蟹', en: 'Crab' },
+  { id: 'fish',    svg: SVG.fish,    cls: 'b2', name: '魚', en: 'Fish' },
+  { id: 'chicken', svg: SVG.chicken, cls: 'b3', name: '雞', en: 'Chicken' },
+  { id: 'shrimp',  svg: SVG.shrimp,  cls: 'b4', name: '蝦', en: 'Shrimp' }
+];
+
+// ---------- 中文 / English 語言 ----------
+// 語言只影響自己部機嘅顯示，唔會同步俾其他玩家；線上狀態／通知／錯誤
+// 一律用語言中立嘅 key + 參數傳送，顯示嗰陣先按自己嘅語言翻譯。
+var STRINGS = {
+  zh: {
+    docTitle: '魚蝦蟹', subtitle: '', mottoGloss: '',
+    ariaMain: '魚蝦蟹遊戲', ariaStart: '開始頁面', ariaMusic: '背景音樂開關',
+    ariaHome: '返回開始頁面', ariaMode: '選擇玩法', ariaOnline: '線上房間',
+    ariaCreateRole: '開房時選擇做莊或做玩家', ariaSoloRole: '單人玩選擇做莊或做玩家',
+    ariaPlayers: '玩家名單', ariaChips: '選擇籌碼', ariaInvite: '邀請連結',
+    ariaCenter: '大公無私，翹骰不算', ariaLang: '語言 / Language',
+    musicOn: '♪ 音樂：開', musicOff: '♪ 音樂：關',
+    startPayout: '<strong>中一賠一 · 中二賠二 · 中三賠三</strong><br>贏咗連本金一齊退回',
+    inviteLabel: '朋友邀請你加入房間', joinSub: '輸入名字即可入枱',
+    solo: '單人玩', soloSub: '做玩家下注，或做莊對三位電腦玩家',
+    withFriends: '同朋友玩', withFriendsSub: '開房邀請朋友，或輸入房間碼加入',
+    tabOnline: '同朋友玩', howToPlay: '玩法說明',
+    startNote: '每位玩家開始有 1000 籌碼 · 唔使帳戶',
+    rulesMotto: '大公無私 · 翹骰不算', rulesHowH: '點玩',
+    rulesHowP: '每位玩家開始有 1000 籌碼，同埋有自己專屬顏色嘅籌碼。先揀籌碼（10／50／100，面值越大粒越大），再點枱面六個圖案——葫蘆、金錢、蟹、魚、雞、蝦——落注，你嘅籌碼會一粒粒疊喺圖案上面，可以同時押多個圖案。枱面邊堆籌碼係邊個嘅，睇顏色就知。落好注按「搖骰」，骰盅搖完揭開，開出三粒骰。',
+    rulesPayoutH: '派彩',
+    rulesPayoutP: '你押中嘅圖案喺三粒骰入面出現幾多次，就賠幾多倍，連本金一齊退回；冇出現就輸咗嗰注。',
+    rulesRow1L: '中一粒（賠一倍）', rulesRow1R: '押 100 → 收 200',
+    rulesRow2L: '中兩粒（賠兩倍）', rulesRow2R: '押 100 → 收 300',
+    rulesRow3L: '中三粒（賠三倍）', rulesRow3R: '押 100 → 收 400',
+    rulesRow4L: '一粒都冇中', rulesRow4R: '押 100 → 輸 100',
+    rulesBankerH: '做莊／做玩家',
+    rulesBanker1: '全枱只可以有一位莊家。莊家唔使下注，由莊家按「搖骰」開骰。',
+    rulesBanker2: '玩家輸嘅注歸莊家；玩家贏，莊家照賠足本金加一／二／三倍，<strong>唔設賠付上限</strong>，落幾多賠幾多。',
+    rulesBanker3: '冇人做莊嗰陣，由系統派彩（同朋友玩就由房主搖骰）。',
+    rulesBanker4: '單人玩可以揀做玩家對系統，或者做莊對三位電腦玩家。',
+    rulesBankruptH: '破產',
+    rulesBankruptP: '結算之後，邊個嘅籌碼跌到 0 或以下，就即刻破產輸咗出局，唔可以再下注或者做莊；莊家破產即刻落莊。單人做莊破產就直接輸，要重新開始。',
+    rulesClose: '明白，開始玩',
+    home: '⌂ 主頁', yourName: '你的名字', namePlaceholder: '例如：阿明',
+    createRoom: '建立房間', creating: '建立中…', createAs: '開房做',
+    bePlayer: '做玩家', beBanker: '做莊',
+    createRoleNote: '做莊：你唔下注，由你搖骰，收輸注、賠贏家；做玩家：照常下注，之後亦可申請做莊（全枱只可有一位莊家）。唔設賠付上限，莊家照賠足；任何人結算後籌碼去到 0 或以下，即刻破產輸咗出局。',
+    orJoin: '或加入朋友的房間', roomCode: '房間碼',
+    joinRoom: '加入房間', joining: '加入中…',
+    onlineNote: '不用帳戶。每位玩家開始有 1000 籌碼。有莊家時由莊家按「搖骰」開骰，輸注歸莊家、贏家由莊家賠付；無莊家時由房主搖骰、系統派彩。房主需保持此頁開啟，關閉頁面房間便會結束。',
+    leaveRoom: '離開房間', copyInvite: '複製邀請連結',
+    inviteNote: '將房間碼或邀請連結傳給朋友，他們在另一部裝置開啟便可加入同一枱。',
+    balanceLabel: '籌碼：', hintPayout: '中一賠一 · 中二賠二 · 中三賠三',
+    betLabel: '下注：', tableBetLabel: '全枱下注：',
+    yourRole: '你的角色',
+    soloRoleNote: '做玩家：你下注，系統派彩。做莊：三位電腦玩家下注，你搖骰，收輸注、賠贏家。結算後籌碼去到 0 或以下即刻破產輸咗。轉換角色會重置單人枱。',
+    chipsLabel: '籌碼', chipAria: '揀 {v} 籌碼',
+    clear: '清空', roll: '搖 骰', rollingBtn: '搖骰中…',
+    waitBankerRoll: '等莊家搖骰', waitHostRoll: '等房主搖骰',
+    restart: '重新開始', resetTable: '重置全枱',
+    you: '你', negSuffix: '（負數）', joiner: '、', detailJoiner: '　',
+    betOn: '押{name}', ariaYouBet: '，你已押 {amt}', ariaTableBet: '，全枱共押 {amt}',
+    chipTitle: '{name} 押 {amount}（{color}籌碼）',
+    colorDotTitle: '{color}籌碼', bankerTitleSuffix: '（莊家）',
+    roleBankrupt: '<strong>你已破產出局</strong>，而家做觀眾；等房主重置全枱先可以再玩。',
+    roleHasBanker: '而家有莊家。', roleNoBankerHouse: '而家無莊家，由系統派彩。',
+    roleNoBanker: '而家無莊家，由系統派彩。你可以申請做莊。',
+    wantBanker: '我要做莊',
+    roleYouBanker: '你係<strong>莊家</strong>：唔使下注，由你按「搖骰」，收輸注、賠贏家。',
+    stepDown: '轉做玩家（落莊）',
+    roleBankerIs: '莊家係 <strong></strong>：你照常下注，贏輸同莊家結算。',
+    playersTitle: '玩家（{n} 人）', titleBanker: ' · 莊家：{name}',
+    titleNoBanker: ' · 無莊家（系統派彩）', titleRolling: ' · 開骰中…', titleBetting: ' · 下注中',
+    soloBankerTitle: '第 {round} 局 · 你做莊，電腦玩家下注',
+    badgeBankrupt: '破產', badgeBanker: '莊', badgeHost: '房主', badgeYou: '你',
+    statChips: '籌碼 ', statBankrupt: ' · 破產出局', statBankerNoBet: ' · 莊家唔下注',
+    statBet: ' · 下注 ', paren: '（{text}）', statOutOfChips: '（籌碼耗盡）',
+    statLast: ' · 上局 {net}',
+    cpuName: '電腦玩家{s}', cpuShort: '{s}',
+    resHint: '點圖案下注，再按「搖骰」',
+    resBankerStart: '你做莊，籌碼 {bal}。三位電腦玩家已下注（見上面名單同枱面），按「搖骰」開骰：收輸注、賠贏家；賠到 0 或以下即刻破產，你輸咗。',
+    resPlayerStart: '你做玩家，籌碼 {bal}。點圖案下注，再按「搖骰」',
+    resSwitchBanker: '已轉做莊，單人枱重置：你同三位電腦玩家各有 {bal} 籌碼，電腦玩家已下注，按「搖骰」開骰。',
+    resSwitchPlayer: '已轉做玩家，單人枱重置：籌碼 {bal}，點圖案下注，再按「搖骰」。',
+    resResetBanker: '重新開始，你繼續做莊：你同三位電腦玩家各回復 {bal} 籌碼，電腦玩家已下注，按「搖骰」開骰。',
+    resResetPlayer: '重新開始，籌碼 {bal}。點圖案下注，再按「搖骰」',
+    bankerNoBetMain: '你係莊家，唔使下注',
+    bankerNoBetSoloSub: '電腦玩家已落注，按「搖骰」開骰',
+    bankerNoBetOnlineSub: '等其他玩家落注後，按「搖骰」開骰',
+    bankruptNoBetMain: '你已破產出局，唔可以再下注',
+    bankruptWaitResetSub: '等房主重置全枱先可以再玩',
+    insufficientMain: '籌碼不足，押唔到 {chip}',
+    trySmallerSub: '試下揀細啲嘅籌碼', restartSub: '按「重新開始」再嚟過',
+    bankruptYouMain: '破產，你輸咗！',
+    bankruptRestartPlayerSub: '按「重新開始」再嚟過，或轉做玩家。',
+    bankruptRestartBankerSub: '按「重新開始」再嚟過，或轉做莊。',
+    cpuNoChipsMain: '電腦玩家已破產／無籌碼下注，無注可開',
+    pleaseBetMain: '請先下注', pleaseBetSub: '點下面任何一個圖案落注',
+    rollingText: '搖骰中…', openingText: '開盅…', rollingWaitText: '搖骰中…等開骰',
+    detailLose: '{name}：輸 {bet}',
+    detailWin: '{name} ×{count}：贏 {win}（連本金退回 {ret}）',
+    summaryReturn: '退回 {ret}（淨 {net}）', summaryNoWin: '無中獎（淨 -{staked}）',
+    bankruptSoloPlayerSub: '籌碼去到 0 或以下即刻出局，按「重新開始」再嚟過，或轉做莊。',
+    roundDice: '第 {round} 局開骰：{dice}',
+    rowDetailLose: '{name} {bet} 輸', rowDetailWin: '{name} {bet} ×{count} 贏 {win}',
+    bankruptParen: '（破產）', noBet: '無下注', netLabel: '淨 {net}',
+    bankerRow: '你（莊家）收輸注 {collected}、賠贏金 {paid}',
+    cpuBankruptAnnounce: '破產！{names} 籌碼去到 0 或以下，即刻破產輸咗出局。',
+    bankerBankruptSub: '你賠足嗰局之後籌碼係 {bal}，即刻出局。按「重新開始」再嚟過，或轉做玩家。',
+    allCpuBankrupt: '三位電腦玩家全部破產，你贏咗！',
+    nextCpuBets: '下一局未破產嘅電腦玩家已下注，按「搖骰」再開。',
+    cpuLowChips: '未破產嘅電腦玩家籌碼不足 10，無注可落。',
+    hintBankerYou: '你係莊家，唔使下注。等其他玩家落注後，按「搖骰」開骰',
+    hintBankerOther: '點圖案下注，等莊家按「搖骰」開骰，贏輸同莊家結算',
+    hintHostNoBanker: '點圖案下注，等朋友落注後按「搖骰」為全枱開骰（無莊家，系統派彩）',
+    hintGuestNoBanker: '點圖案下注，等房主按「搖骰」開骰（無莊家，系統派彩）',
+    suffixYou: '（你）', suffixBanker: '（莊家）', suffixBankrupt: '（破產）', suffixHost: '（房主）',
+    bankerNetLine: '莊家淨 {net}（收輸注 {collected}、賠贏金 {paid}）',
+    netWinLine: '淨 +{net}（退回 {ret}）', netLoseLine: '淨 {net}', netZeroLine: '淨 0（退回 {ret}）',
+    yourBets: '你的注：{detail}',
+    betDetailWin: '{name} ×{count} 贏 {win}', betDetailLose: '{name} 輸 {bet}',
+    bankruptAnnounce: '破產！{names} 籌碼去到 0 或以下，即刻破產輸咗出局，唔可以再下注／做莊。',
+    bankruptYouHost: '破產，你輸咗！你而家做觀眾，可按「重置全枱」回復所有人 {bal} 籌碼再開新局。',
+    bankruptYouGuest: '破產，你輸咗！你而家做觀眾，等房主重置全枱先可以再玩。',
+    statusCreateOrJoin: '建立房間邀請朋友，或輸入房間碼加入朋友的房間。',
+    statusNeedName: '請先輸入你的名字。', statusCreating: '正在建立房間…',
+    statusRoomCreatedBanker: '房間已建立，你係莊家。將房間碼或邀請連結傳給朋友，等他們加入下注，你再搖骰。',
+    statusRoomCreatedPlayer: '房間已建立，你係玩家。將房間碼或邀請連結傳給朋友，等他們加入。',
+    statusConnectingJoin: '已連到房主，正在加入房間…',
+    statusJoined: '已加入房間 {code}。點圖案下注，等莊家或房主搖骰；無莊家時你亦可申請做莊。',
+    statusConnectingCode: '正在連接房間 {code}…',
+    statusBadCode: '請輸入正確的 6 位房間碼。',
+    statusInviteFilled: '已填入邀請房間 {code}。輸入你的名字，再按「加入房間」便可入枱。',
+    statusLeft: '你已離開房間。可以建立新房間，或加入其他房間。',
+    statusCopied: '邀請連結已複製，傳給朋友便可加入。',
+    statusCopyFail: '未能自動複製，請長按或右鍵複製上面的邀請連結。',
+    statusPeerUnavailable: '連線服務暫時未能使用，請檢查網絡後再試。你仍可切換到「單人玩」。',
+    statusReconnecting: '與連線服務暫時中斷，正在嘗試重新連接…',
+    statusServiceInterrupted: '連線服務暫時中斷，正在嘗試重新連接；已連線的玩家通常不受影響。',
+    statusNeedRoomFirst: '請先建立或加入房間，先可以下注。',
+    errRoomNotFound: '找不到這個房間：房間碼可能不正確，或房主已離線。請檢查後再試。',
+    errBrowserIncompat: '此瀏覽器不支援線上連線，請改用較新的瀏覽器，或切換到「單人玩」。',
+    errRoomClosed: '房主已離開，房間已關閉。你可以建立新房間，或切換到「單人玩」。',
+    errJoinFailCode: '未能加入房間：房間碼可能不正確，或房主已離線。請檢查後再試。',
+    errJoinFailGeneric: '未能加入房間，請檢查房間碼和網絡後再試。',
+    errJoinTimeout: '連接房間逾時：房主可能已離線，或網絡不穩定。請稍後再試，或切換到「單人玩」。',
+    errConnLostGuest: '與房主的連線已中斷，房間可能已關閉。你可以重新加入，或切換到「單人玩」。',
+    errConnProblem: '與房主的連線出現問題，如畫面不再更新，請離開後重新加入。',
+    errDisconnected: '與房主的連線已中斷，請重新加入房間。',
+    errBetFailed: '下注未能完成。', errJoinGeneric: '未能加入房間，請稍後再試。',
+    errRoomFull: '房間已滿（最多 8 人），請等有人離開再加入。',
+    errBankerNoBet: '你係莊家，唔使下注。等其他玩家落注後按「搖骰」開骰。',
+    errBankruptNoBet: '你已破產出局，唔可以再下注。等房主重置全枱先可以再玩。',
+    errInsufficient: '籌碼不足，押不到 {chip}，請揀細一點的籌碼。',
+    errOutOfChips: '你的籌碼已耗盡，請等房主重置全枱。',
+    errBankruptNoBank: '你已破產出局，唔可以做莊。等房主重置全枱先可以再玩。',
+    errBankerTaken: '全枱只可有一位莊家，而家莊家係 {name}。',
+    errNoBetsBanker: '全枱未有人下注，等其他玩家落注後再搖骰。',
+    errNoBetsHost: '全枱未有人下注，請先點圖案下注，再按「搖骰」。',
+    otherPlayer: '其他玩家',
+    noticeReset: '房主已重置全枱，每位玩家回復 {bal} 籌碼。',
+    noticeResetBanker: '房主已重置全枱，每位玩家回復 {bal} 籌碼，莊家角色不變。',
+    noticeBecameBanker: '{name} 做莊：由莊家搖骰，輸注歸莊家、贏家由莊家賠足。',
+    noticeSteppedDown: '{name} 已落莊轉做玩家，而家無莊家，由系統派彩；任何玩家都可以申請做莊。',
+    noticeRollingBanker: '莊家正在搖骰…', noticeRollingHost: '房主正在搖骰…',
+    noticeBankruptBankerStays: '破產！{names} 破產輸咗，即刻出局。莊家繼續。',
+    noticeBankruptNoBanker: '破產！{names} 破產輸咗，即刻出局。而家無莊家，由系統派彩，未破產嘅玩家可以申請做莊。',
+    noticeRoundDone: '開骰完成，可以開始下一局下注。',
+    noticeBankerLeft: '莊家 {name} 已離開房間，莊家角色結束，而家由系統派彩；任何玩家都可以申請做莊。',
+    noticePlayerLeft: '{name} 已離開房間。',
+    noticeReconnected: '{name} 已重新連線。', noticeJoined: '{name} 加入了房間。'
+  },
+  en: {
+    docTitle: 'Fish Shrimp Crab （魚蝦蟹）', subtitle: 'Fish Shrimp Crab',
+    mottoGloss: 'Fair and square · Cocked dice don\'t count',
+    ariaMain: 'Fish Shrimp Crab game', ariaStart: 'Start page', ariaMusic: 'Toggle background music',
+    ariaHome: 'Back to start page', ariaMode: 'Choose game mode', ariaOnline: 'Online room',
+    ariaCreateRole: 'Choose banker or player when creating', ariaSoloRole: 'Choose banker or player in Solo',
+    ariaPlayers: 'Player list', ariaChips: 'Choose a chip', ariaInvite: 'Invite link',
+    ariaCenter: 'Fair and square — cocked dice don\'t count', ariaLang: 'Language / 語言',
+    musicOn: '♪ Music: On', musicOff: '♪ Music: Off',
+    startPayout: '<strong>1 match pays 1× · 2 matches pay 2× · 3 matches pay 3×</strong><br>Stake returned on top of winnings',
+    inviteLabel: 'A friend invited you to join a room', joinSub: 'Just enter your name to join the table',
+    solo: 'Solo', soloSub: 'Bet as a player, or be the banker against 3 CPU players',
+    withFriends: 'Play with Friends', withFriendsSub: 'Create a room for friends, or join with a room code',
+    tabOnline: 'With Friends', howToPlay: 'How to Play',
+    startNote: 'Everyone starts with 1,000 chips · No account needed',
+    rulesMotto: '大公無私 · 翹骰不算 — Fair and square · Cocked dice don\'t count',
+    rulesHowH: 'The Basics',
+    rulesHowP: 'Everyone starts with 1,000 chips in their own colour. Pick a chip (10 / 50 / 100 — bigger value, bigger chip), then tap the six symbols on the mat — Gourd, Coin, Crab, Fish, Chicken, Shrimp — to bet. Your chips stack up on the symbol, and you can bet on several symbols at once. Chip colours show whose stack is whose. When you\'re ready, press Roll: the cup shakes, lifts, and reveals three dice.',
+    rulesPayoutH: 'Payouts',
+    rulesPayoutP: 'For each symbol you bet on, you win as many times your stake as the number of dice showing it, and your stake is returned too. If it doesn\'t appear, you lose that bet.',
+    rulesRow1L: '1 match (pays 1×)', rulesRow1R: 'Bet 100 → get 200',
+    rulesRow2L: '2 matches (pays 2×)', rulesRow2R: 'Bet 100 → get 300',
+    rulesRow3L: '3 matches (pays 3×)', rulesRow3R: 'Bet 100 → get 400',
+    rulesRow4L: 'No match', rulesRow4R: 'Bet 100 → lose 100',
+    rulesBankerH: 'Banker & Players',
+    rulesBanker1: 'Only one banker per table. The banker doesn\'t bet — the banker presses Roll to reveal the dice.',
+    rulesBanker2: 'Losing bets go to the banker. Winners are paid in full by the banker — stake plus 1×/2×/3× winnings, with <strong>no payout cap</strong>: however much you bet, the banker pays.',
+    rulesBanker3: 'With no banker, the house pays out (in friend games the host rolls).',
+    rulesBanker4: 'In Solo you can be a player against the house, or the banker against three CPU players.',
+    rulesBankruptH: 'Bankruptcy',
+    rulesBankruptP: 'After settlement, anyone whose chips fall to 0 or below is bankrupt and eliminated at once — no more betting or banking. A bankrupt banker steps down immediately. In Solo, going bankrupt as banker means you lose and must restart.',
+    rulesClose: 'Got it — let\'s play',
+    home: '⌂ Home', yourName: 'Your name', namePlaceholder: 'e.g. Alex',
+    createRoom: 'Create Room', creating: 'Creating…', createAs: 'Create as',
+    bePlayer: 'Be a Player', beBanker: 'Be the Banker',
+    createRoleNote: 'Banker: you don\'t bet — you roll the dice, collect losing bets and pay winners. Player: bet as usual; you can volunteer as banker later (only one banker per table). No payout cap — the banker pays in full. Anyone at 0 chips or below after settlement is bankrupt and out at once.',
+    orJoin: 'or join a friend\'s room', roomCode: 'Room Code',
+    joinRoom: 'Join Room', joining: 'Joining…',
+    onlineNote: 'No account needed. Everyone starts with 1,000 chips. With a banker, the banker presses Roll: losing bets go to the banker and winners are paid by the banker. With no banker, the host rolls and the house pays. The host must keep this page open — closing it ends the room.',
+    leaveRoom: 'Leave Room', copyInvite: 'Copy Invite Link',
+    inviteNote: 'Send the room code or invite link to friends; they can open it on another device to join the same table.',
+    balanceLabel: 'Chips: ', hintPayout: 'Match 1/2/3 → pays 1×/2×/3×',
+    betLabel: 'Bet: ', tableBetLabel: 'Table bets: ',
+    yourRole: 'Your role',
+    soloRoleNote: 'Player: you bet, the house pays. Banker: three CPU players bet, you roll, collect losing bets and pay winners. At 0 chips or below after settlement you\'re bankrupt and out. Switching role resets the solo table.',
+    chipsLabel: 'Chips', chipAria: 'Choose {v} chip',
+    clear: 'Clear', roll: 'Roll', rollingBtn: 'Rolling…',
+    waitBankerRoll: 'Waiting for banker', waitHostRoll: 'Waiting for host',
+    restart: 'Restart', resetTable: 'Reset Table',
+    you: 'You', negSuffix: ' (negative)', joiner: ', ', detailJoiner: ' · ',
+    betOn: 'Bet on {name}', ariaYouBet: ', you bet {amt}', ariaTableBet: ', table total {amt}',
+    chipTitle: '{name} bet {amount} ({color} chips)',
+    colorDotTitle: '{color} chips', bankerTitleSuffix: ' (Banker)',
+    roleBankrupt: '<strong>You\'re bankrupt and out</strong> — you\'re spectating now. Wait for the host to reset the table to play again. ',
+    roleHasBanker: 'There is a banker now.', roleNoBankerHouse: 'No banker now; the house pays out.',
+    roleNoBanker: 'No banker right now — the house pays out. You can volunteer to be banker.',
+    wantBanker: 'Be the Banker',
+    roleYouBanker: 'You\'re the <strong>banker</strong>: no betting for you — press Roll, collect losing bets and pay the winners.',
+    stepDown: 'Step down (be a player)',
+    roleBankerIs: 'Banker is <strong></strong>: bet as usual — wins and losses settle with the banker.',
+    playersTitle: 'Players ({n})', titleBanker: ' · Banker: {name}',
+    titleNoBanker: ' · No banker (house pays)', titleRolling: ' · Rolling…', titleBetting: ' · Betting',
+    soloBankerTitle: 'Round {round} · You\'re the banker, CPU players betting',
+    badgeBankrupt: 'Bankrupt', badgeBanker: 'Banker', badgeHost: 'Host', badgeYou: 'You',
+    statChips: 'Chips ', statBankrupt: ' · Bankrupt — eliminated', statBankerNoBet: ' · Banker (no bets)',
+    statBet: ' · Bet ', paren: ' ({text})', statOutOfChips: ' (out of chips)',
+    statLast: ' · Last {net}',
+    cpuName: 'CPU {s}', cpuShort: '{s}',
+    resHint: 'Tap a symbol to bet, then press Roll',
+    resBankerStart: 'You\'re the banker with {bal} chips. Three CPU players have bet (see the list and the mat above) — press Roll to reveal: collect losing bets, pay winners. Pay down to 0 or below and you\'re bankrupt — you lose.',
+    resPlayerStart: 'You\'re a player with {bal} chips. Tap a symbol to bet, then press Roll.',
+    resSwitchBanker: 'You\'re now the banker; solo table reset. You and the three CPU players each have {bal} chips, CPU players have bet — press Roll.',
+    resSwitchPlayer: 'You\'re now a player; solo table reset with {bal} chips. Tap a symbol to bet, then press Roll.',
+    resResetBanker: 'Restarted — you stay banker. You and the three CPU players are back to {bal} chips each, CPU players have bet — press Roll.',
+    resResetPlayer: 'Restarted with {bal} chips. Tap a symbol to bet, then press Roll.',
+    bankerNoBetMain: 'You\'re the banker — no betting for you',
+    bankerNoBetSoloSub: 'CPU players have bet — press Roll to reveal the dice',
+    bankerNoBetOnlineSub: 'Wait for the other players to bet, then press Roll',
+    bankruptNoBetMain: 'You\'re bankrupt and out — no more betting',
+    bankruptWaitResetSub: 'Wait for the host to reset the table to play again',
+    insufficientMain: 'Not enough chips to bet {chip}',
+    trySmallerSub: 'Try a smaller chip', restartSub: 'Press Restart to play again',
+    bankruptYouMain: 'Bankrupt — you lose!',
+    bankruptRestartPlayerSub: 'Press Restart, or switch to being a player.',
+    bankruptRestartBankerSub: 'Press Restart, or switch to being the banker.',
+    cpuNoChipsMain: 'CPU players are bankrupt / out of chips — no bets to roll for',
+    pleaseBetMain: 'Place a bet first', pleaseBetSub: 'Tap any symbol below to bet',
+    rollingText: 'Rolling…', openingText: 'Opening…', rollingWaitText: 'Rolling… wait for the reveal',
+    detailLose: '{name}: lose {bet}',
+    detailWin: '{name} ×{count}: win {win} (stake back too — {ret} total)',
+    summaryReturn: 'Returned {ret} (net {net})', summaryNoWin: 'No win (net -{staked})',
+    bankruptSoloPlayerSub: 'Your chips hit 0 or below — you\'re out. Press Restart, or switch to being the banker.',
+    roundDice: 'Round {round} dice: {dice}',
+    rowDetailLose: '{name} {bet} lost', rowDetailWin: '{name} {bet} ×{count} won {win}',
+    bankruptParen: ' (bankrupt)', noBet: 'No bet', netLabel: 'Net {net}',
+    bankerRow: 'You (banker) collected {collected}, paid out {paid}',
+    cpuBankruptAnnounce: 'Bankrupt! {names} hit 0 chips or below — eliminated at once.',
+    bankerBankruptSub: 'After paying out in full your chips are {bal} — you\'re out. Press Restart, or switch to being a player.',
+    allCpuBankrupt: 'All three CPU players are bankrupt — you win!',
+    nextCpuBets: 'Surviving CPU players have bet for the next round — press Roll to reveal.',
+    cpuLowChips: 'Surviving CPU players have under 10 chips and can\'t bet.',
+    hintBankerYou: 'You\'re the banker — no betting. Wait for the other players to bet, then press Roll',
+    hintBankerOther: 'Tap a symbol to bet, then wait for the banker to press Roll — wins and losses settle with the banker',
+    hintHostNoBanker: 'Tap a symbol to bet; when friends have bet, press Roll for the whole table (no banker — house pays)',
+    hintGuestNoBanker: 'Tap a symbol to bet, then wait for the host to press Roll (no banker — house pays)',
+    suffixYou: ' (You)', suffixBanker: ' (Banker)', suffixBankrupt: ' (Bankrupt)', suffixHost: ' (Host)',
+    bankerNetLine: 'Banker net {net} (collected {collected}, paid {paid})',
+    netWinLine: 'Net +{net} (returned {ret})', netLoseLine: 'Net {net}', netZeroLine: 'Net 0 (returned {ret})',
+    yourBets: 'Your bets: {detail}',
+    betDetailWin: '{name} ×{count} won {win}', betDetailLose: '{name} lost {bet}',
+    bankruptAnnounce: 'Bankrupt! {names} hit 0 chips or below — eliminated at once, no more betting or banking.',
+    bankruptYouHost: 'Bankrupt — you lose! You\'re spectating now; press Reset Table to restore everyone to {bal} chips and start again.',
+    bankruptYouGuest: 'Bankrupt — you lose! You\'re spectating now; wait for the host to reset the table to play again.',
+    statusCreateOrJoin: 'Create a room to invite friends, or enter a room code to join a friend\'s room.',
+    statusNeedName: 'Please enter your name first.', statusCreating: 'Creating room…',
+    statusRoomCreatedBanker: 'Room created — you\'re the banker. Send the room code or invite link to friends; when they\'ve joined and bet, you roll.',
+    statusRoomCreatedPlayer: 'Room created — you\'re a player. Send the room code or invite link to friends and wait for them to join.',
+    statusConnectingJoin: 'Connected to host, joining room…',
+    statusJoined: 'Joined room {code}. Tap a symbol to bet and wait for the banker or host to roll; with no banker, you can volunteer to bank.',
+    statusConnectingCode: 'Connecting to room {code}…',
+    statusBadCode: 'Please enter a valid 6-character room code.',
+    statusInviteFilled: 'Invite room {code} filled in. Enter your name, then press Join Room to join the table.',
+    statusLeft: 'You\'ve left the room. Create a new one, or join another room.',
+    statusCopied: 'Invite link copied — send it to friends to join.',
+    statusCopyFail: 'Couldn\'t copy automatically — long-press or right-click the invite link above to copy it.',
+    statusPeerUnavailable: 'Connection service unavailable — check your network and try again. You can still switch to Solo.',
+    statusReconnecting: 'Connection to the service dropped — trying to reconnect…',
+    statusServiceInterrupted: 'Connection service interrupted — trying to reconnect; connected players are usually unaffected.',
+    statusNeedRoomFirst: 'Create or join a room before betting.',
+    errRoomNotFound: 'Room not found: the code may be wrong, or the host is offline. Check and try again.',
+    errBrowserIncompat: 'This browser doesn\'t support online play — try a newer browser, or switch to Solo.',
+    errRoomClosed: 'The host left and the room is closed. Create a new room, or switch to Solo.',
+    errJoinFailCode: 'Couldn\'t join: the room code may be wrong, or the host is offline. Check and try again.',
+    errJoinFailGeneric: 'Couldn\'t join the room — check the code and your network, then try again.',
+    errJoinTimeout: 'Joining timed out: the host may be offline, or the network is unstable. Try again later, or switch to Solo.',
+    errConnLostGuest: 'Connection to the host was lost — the room may be closed. Rejoin, or switch to Solo.',
+    errConnProblem: 'Connection to the host hit a problem — if the screen stops updating, leave and rejoin.',
+    errDisconnected: 'Disconnected from the host — please rejoin the room.',
+    errBetFailed: 'Bet didn\'t go through.', errJoinGeneric: 'Couldn\'t join the room — try again later.',
+    errRoomFull: 'Room is full (max 8 players) — wait for someone to leave, then join.',
+    errBankerNoBet: 'You\'re the banker — no betting. Wait for the other players to bet, then press Roll.',
+    errBankruptNoBet: 'You\'re bankrupt and out — no more betting. Wait for the host to reset the table.',
+    errInsufficient: 'Not enough chips to bet {chip} — pick a smaller chip.',
+    errOutOfChips: 'You\'re out of chips — wait for the host to reset the table.',
+    errBankruptNoBank: 'You\'re bankrupt and out — you can\'t be banker. Wait for the host to reset the table.',
+    errBankerTaken: 'Only one banker per table — {name} is banker now.',
+    errNoBetsBanker: 'Nobody has bet yet — wait for the other players to bet, then roll.',
+    errNoBetsHost: 'Nobody has bet yet — tap a symbol to bet, then press Roll.',
+    otherPlayer: 'another player',
+    noticeReset: 'Host reset the table — everyone is back to {bal} chips.',
+    noticeResetBanker: 'Host reset the table — everyone is back to {bal} chips, banker unchanged.',
+    noticeBecameBanker: '{name} is now banker: the banker rolls, collects losing bets and pays winners in full.',
+    noticeSteppedDown: '{name} stepped down as banker — no banker now, house pays; any player can volunteer to bank.',
+    noticeRollingBanker: 'Banker is rolling…', noticeRollingHost: 'Host is rolling…',
+    noticeBankruptBankerStays: 'Bankrupt! {names} went bankrupt — eliminated at once. Banker continues.',
+    noticeBankruptNoBanker: 'Bankrupt! {names} went bankrupt — eliminated at once. No banker now; house pays, and surviving players can volunteer to bank.',
+    noticeRoundDone: 'Dice revealed — betting is open for the next round.',
+    noticeBankerLeft: 'Banker {name} left the room — banking ends, house pays now; any player can volunteer to bank.',
+    noticePlayerLeft: '{name} left the room.',
+    noticeReconnected: '{name} reconnected.', noticeJoined: '{name} joined the room.'
+  }
+};
+var lang = 'zh';
+var invitedCode = '';
+var statusDesc = null;      // {key, params, kind} 或 {text, kind}（舊版房主）
+var resultOverride = null;  // 線上模式暫時顯示嘅錯誤／提示（語言中立描述）
+var cupStage = '';          // '' | 'shake' | 'pause' | 'lift'
+
+function tIn(lng, key, params) {
+  var table = STRINGS[lng] || STRINGS.zh;
+  var s = table[key];
+  if (s === undefined) s = STRINGS.zh[key];
+  if (s === undefined) return key;
+  if (params) {
+    Object.keys(params).forEach(function (k) {
+      var v = params[k];
+      if (Array.isArray(v)) v = v.join(table.joiner || '、');
+      s = s.split('{' + k + '}').join(String(v));
+    });
+  }
+  return s;
+}
+function t(key, params) { return tIn(lang, key, params); }
+function symbolName(sym) {
+  if (!sym) return '';
+  return lang === 'en' ? (sym.en || sym.name) : sym.name;
+}
+function colorName(colorIdx) {
+  var c = playerColor(colorIdx);
+  return lang === 'en' ? (c.en || c.name) : c.name;
+}
+var CPU_SUFFIX = { zh: ['甲', '乙', '丙'], en: ['A', 'B', 'C'] };
+function cpuName(idx) { return t('cpuName', { s: CPU_SUFFIX[lang][idx] || String(idx + 1) }); }
+function cpuShort(idx) { return t('cpuShort', { s: CPU_SUFFIX[lang][idx] || String(idx + 1) }); }
+function storedLang() {
+  try {
+    var v = window.localStorage.getItem('fsc-lang');
+    if (v === 'en' || v === 'zh') return v;
+  } catch (e) { /* 沙盒入面可能用唔到 */ }
+  return 'zh';
+}
+function updateStartJoinLabel() {
+  $('startJoinLabel').textContent = t('joinRoom') + (invitedCode ? ' ' + invitedCode : '');
+}
+function renderStatusDesc() {
+  var el = $('onlineStatus');
+  if (!statusDesc) { el.textContent = ''; el.className = 'online-status'; return; }
+  el.textContent = statusDesc.key ? t(statusDesc.key, statusDesc.params) : (statusDesc.text || '');
+  el.className = 'online-status' + (statusDesc.kind ? ' ' + statusDesc.kind : '');
+}
+function renderResultOverride() {
+  if (!resultOverride) return;
+  var box = $('result');
+  box.innerHTML = '';
+  var main = document.createElement('span');
+  main.className = resultOverride.mainClass || 'lose';
+  main.textContent = t(resultOverride.mainKey, resultOverride.params);
+  box.appendChild(main);
+  if (resultOverride.subKey) {
+    var sub = document.createElement('span');
+    sub.className = 'muted';
+    sub.textContent = t(resultOverride.subKey, resultOverride.params);
+    box.appendChild(sub);
+  }
+}
+function setResultOverride(desc) {
+  resultOverride = desc;
+  renderResultOverride();
+}
+// 切換語言：即時重繪所有文字，唔重置遊戲／房間
+function applyLanguage(next) {
+  lang = next === 'en' ? 'en' : 'zh';
+  try { window.localStorage.setItem('fsc-lang', lang); } catch (e) { /* 沙盒 */ }
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-HK';
+  document.title = t('docTitle');
+  document.querySelectorAll('.lang-toggle button').forEach(function (b) {
+    var on = b.getAttribute('data-lang') === lang;
+    b.classList.toggle('selected', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('[data-i18n]').forEach(function (el) {
+    el.textContent = t(el.getAttribute('data-i18n'));
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
+    el.innerHTML = t(el.getAttribute('data-i18n-html'));
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach(function (el) {
+    el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(function (el) {
+    el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph')));
+  });
+  document.querySelectorAll('[data-i18n-symbol]').forEach(function (el) {
+    el.textContent = symbolName(symbolById(el.getAttribute('data-i18n-symbol')));
+  });
+  var subtitle = $('startSubtitle');
+  subtitle.textContent = t('subtitle');
+  subtitle.hidden = !t('subtitle');
+  var gloss = $('startMottoGloss');
+  gloss.textContent = t('mottoGloss');
+  gloss.hidden = !t('mottoGloss');
+  updateStartJoinLabel();
+  updateMusicBtn();
+  setConnectingUI();
+  document.querySelectorAll('.chip').forEach(function (b) {
+    b.setAttribute('aria-label', t('chipAria', { v: b.getAttribute('data-chip') }));
+  });
+  // 枱面格仔名（updateUI 會再更新 aria-label 連下注資料）
+  SYMBOLS.forEach(function (s) {
+    var cell = document.querySelector('.cell[data-id="' + s.id + '"] .name');
+    if (cell) cell.textContent = symbolName(s);
+  });
+  var center = document.querySelector('.center-title');
+  if (center) center.setAttribute('aria-label', t('ariaCenter'));
+  renderStatusDesc();
+  updateModeUI();
+  if (mode === 'solo') {
+    if (cupActive) {
+      $('result').innerHTML = '<span class="muted">' +
+        t(cupStage === 'pause' ? 'openingText' : 'rollingText') + '</span>';
+    } else {
+      renderSoloResult();
+    }
+  } else if (cupActive) {
+    $('result').innerHTML = '<span class="muted">' +
+      t(cupStage === 'pause' ? 'openingText' : 'rollingWaitText') + '</span>';
+  } else if (resultOverride) {
+    renderResultOverride();
+  } else if (isOnlineConnected() && displayState && displayState.phase !== 'rolling') {
+    renderOnlineResult(displayState);
+  }
+}
+
+var START_BALANCE = 1000;
+var CHIP_VALUES = [10, 50, 100];
+// 每位玩家有自己專屬顏色嘅籌碼（顏色 = 玩家，大小／邊紋 = 面值 10/50/100）
+var PLAYER_COLORS = [
+  { name: '紅色', en: 'Red', chip: '#d32f2f', dark: '#8e1414' },
+  { name: '藍色', en: 'Blue', chip: '#1565c0', dark: '#0d3c78' },
+  { name: '綠色', en: 'Green', chip: '#2e7d32', dark: '#1b4d1f' },
+  { name: '紫色', en: 'Purple', chip: '#6a3fb5', dark: '#43257a' },
+  { name: '橙色', en: 'Orange', chip: '#ef6c00', dark: '#a64a00' },
+  { name: '粉紅色', en: 'Pink', chip: '#d81b60', dark: '#8e0f3f' },
+  { name: '青色', en: 'Teal', chip: '#00838f', dark: '#005662' },
+  { name: '啡色', en: 'Brown', chip: '#6d4c41', dark: '#42302a' }
+];
+function playerColor(colorIdx) {
+  var i = Math.floor(safeNumber(colorIdx, 0)) % PLAYER_COLORS.length;
+  if (i < 0) i += PLAYER_COLORS.length;
+  return PLAYER_COLORS[i];
+}
+function paintChipEl(el, colorIdx) {
+  var c = playerColor(colorIdx);
+  el.style.setProperty('--chip', c.chip);
+  el.style.setProperty('--chip-dark', c.dark);
+  return c;
+}
+// 將金額拆成 100/50/10 籌碼（大粒喺底），視覺最多疊 6 粒
+function chipBreakdown(amount) {
+  var rest = Math.max(0, Math.floor(safeNumber(amount, 0)));
+  var out = [];
+  [100, 50, 10].forEach(function (v) {
+    while (rest >= v) { out.push(v); rest -= v; }
+  });
+  return out.slice(0, 6);
+}
+function makeChipEl(value, colorIdx) {
+  var el = document.createElement('span');
+  el.className = 'pchip d' + value;
+  paintChipEl(el, colorIdx);
+  var val = document.createElement('span');
+  val.className = 'pval';
+  val.textContent = String(value);
+  el.appendChild(val);
+  return el;
+}
+// 一位玩家喺一格上面嘅籌碼堆（連名牌，名牌同色）
+function makeChipGroup(group, showName, delayMs) {
+  var wrap = document.createElement('span');
+  wrap.className = 'chip-group';
+  paintChipEl(wrap, group.colorIdx);
+  wrap.title = t('chipTitle', { name: group.name, amount: group.amount, color: colorName(group.colorIdx) });
+  if (delayMs) wrap.style.animationDelay = delayMs + 'ms';
+  var values = chipBreakdown(group.amount);
+  var stack = document.createElement('span');
+  stack.className = 'chip-stack' + (values.length ? ' top' + values[values.length - 1] : '');
+  stack.style.setProperty('--n', String(Math.max(1, values.length)));
+  var step = values.length > 4 ? 6 : 10;
+  stack.style.setProperty('--step', step + 'px');
+  values.forEach(function (v, i) {
+    var c = makeChipEl(v, group.colorIdx);
+    var offset = (i % 2 === 0 ? -1 : 1) * Math.min(i * 2, 4);
+    c.style.bottom = (i * step) + 'px';
+    c.style.zIndex = String(i + 1);
+    c.style.transform = 'translateX(calc(-50% + ' + offset + 'px)) rotate(' + (i * 23 % 50 - 25) + 'deg)';
+    stack.appendChild(c);
+  });
+  wrap.appendChild(stack);
+  if (showName) {
+    var owner = document.createElement('span');
+    owner.className = 'chip-owner';
+    owner.textContent = group.label;
+    wrap.appendChild(owner);
+  }
+  return wrap;
+}
+var balance = START_BALANCE;
+var chip = 10;
+var bets = {};
+var rolling = false;
+var soloDice = null;
+var soloHits = [];
+var soloResult = { kind: 'hint' }; // 語言中立描述，顯示時先翻譯
+// 單人角色：'player' 做玩家（對系統）| 'banker' 做莊（對三位電腦玩家）
+var soloRole = 'player';
+var soloRound = 1;
+var soloBankerLastNet = null;
+var soloBankerBankrupt = false;
+var cpuPlayers = makeCpuPlayers();
+var createRole = 'player'; // 開房時揀做玩家／做莊
+
+function makeCpuPlayers() {
+  return [0, 1, 2].map(function (i) {
+    return { id: 'cpu' + i, idx: i, balance: START_BALANCE, bets: {}, lastNet: null, bankrupt: false, colorIdx: i + 1 };
+  });
+}
+
+// 自己嘅籌碼顏色：單人固定紅色；線上跟房主派嘅顏色（入房次序）
+function myColorIdx() {
+  if (mode === 'online') {
+    var me = ownPlayer();
+    if (me && typeof me.colorIdx === 'number') return me.colorIdx;
+  }
+  return 0;
+}
+function paintChipSelector() {
+  document.querySelectorAll('.chip .pchip').forEach(function (el) {
+    paintChipEl(el, myColorIdx());
+  });
+}
+// 落注動畫：一粒自己顏色嘅籌碼由選擇器飛去枱面嗰格疊起
+function flyChipToCell(symbolId) {
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var btn = document.querySelector('.chip[data-chip="' + chip + '"] .pchip');
+    var cell = document.querySelector('.cell[data-id="' + symbolId + '"]');
+    if (!btn || !cell) return;
+    var from = btn.getBoundingClientRect();
+    var to = cell.getBoundingClientRect();
+    var fly = makeChipEl(chip, myColorIdx());
+    fly.classList.add('flying');
+    fly.style.setProperty('--sz', from.width + 'px');
+    fly.style.left = from.left + 'px';
+    fly.style.top = from.top + 'px';
+    document.body.appendChild(fly);
+    var dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+    var dy = (to.bottom - 26) - (from.top + from.height / 2);
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        fly.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.52) rotate(24deg)';
+        fly.style.opacity = '.92';
+      });
+    });
+    setTimeout(function () { if (fly.parentNode) fly.parentNode.removeChild(fly); }, 520);
+  } catch (e) { /* 動畫失敗唔影響落注 */ }
+}
+
+// 線上模式：點對點連線（PeerJS），房主是唯一權威，負責所有玩家狀態與派彩
+var mode = 'solo';           // 'solo' | 'online'
+var onlineRole = null;       // null | 'host' | 'guest'
+var peer = null;
+var hostConn = null;         // guest 連去房主的連線
+var guestConns = {};         // host：playerId -> 連線
+var roomCode = '';
+var myId = '';
+var myName = '';
+var onlineState = null;      // 全枱狀態快照（房主權威，guest 收到的副本）
+var connecting = false;
+var intentionalLeave = false;
+var connectTimer = null;
+var createAttempts = 0;
+var diceAnim = null;
+// 骰盅動畫：蓋盅 → 搖盅 → 停一停 → 揭盅（單人與線上共用，線上由 rolling 狀態同步）
+var CUP_DROP_MS = 380;
+var CUP_SHAKE_MS = 1300;
+var CUP_PAUSE_MS = 450;
+var CUP_LIFT_MS = 620;
+var CUP_HOLD_MS = CUP_DROP_MS + CUP_SHAKE_MS + CUP_PAUSE_MS;
+var cupActive = false;
+var cupRevealing = false;
+var cupFinishScheduled = false;
+var cupStartedAt = 0;
+var cupTimers = [];
+var pendingOnlineState = null; // 揭盅前暫存的開骰結果，揭盅後先顯示派彩
+var displayState = null;       // 畫面顯示用的狀態（揭盅期間保留 rolling 畫面）
+var lastAppliedPhase = null;
+var lastNoticeId = 0;
+var noticeCounter = 0;
+var lastShownRound = 0;
+var pendingAction = '';
+var PEER_PREFIX = 'fsc-hk-';
+var ROOM_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+function $(id) { return document.getElementById(id); }
+var diceEls = document.querySelectorAll('#diceArea .die');
+
+function buildBoard() {
+  var board = $('board');
+  board.innerHTML = '';
+  var center = document.createElement('div');
+  center.className = 'center-title';
+  center.setAttribute('role', 'img');
+  center.setAttribute('aria-label', t('ariaCenter'));
+  center.innerHTML = '<span class="center-line" aria-hidden="true">大公無私</span>' +
+    '<span class="center-line" aria-hidden="true">翹骰不算</span>';
+  board.appendChild(center);
+
+  SYMBOLS.forEach(function (s) {
+    var cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'cell ' + s.cls;
+    cell.dataset.id = s.id;
+    cell.setAttribute('aria-label', t('betOn', { name: symbolName(s) }));
+    cell.innerHTML = '<span class="name">' + symbolName(s) + '</span>' + s.svg +
+      '<span class="amt" id="bet-' + s.id + '"></span>';
+    cell.addEventListener('click', function () { placeBet(s.id); });
+    board.appendChild(cell);
+  });
+}
+
+function totalBet() {
+  return Object.keys(bets).reduce(function (a, k) { return a + bets[k]; }, 0);
+}
+
+function symbolById(id) {
+  for (var i = 0; i < SYMBOLS.length; i++) if (SYMBOLS[i].id === id) return SYMBOLS[i];
+  return null;
+}
+
+function safeNumber(value, fallback) {
+  var n = Number(value);
+  return isFinite(n) ? n : (fallback || 0);
+}
+
+function betsTotal(b) {
+  return Object.keys(b || {}).reduce(function (a, k) {
+    return a + Math.max(0, safeNumber(b[k], 0));
+  }, 0);
+}
+
+function ownPlayer() {
+  var state = displayState || onlineState;
+  if (!state) return null;
+  for (var i = 0; i < state.players.length; i++) {
+    if (state.players[i].id === myId) return state.players[i];
+  }
+  return null;
+}
+
+function currentOnlinePhase() {
+  var state = displayState || onlineState;
+  return state ? state.phase : 'betting';
+}
+
+function isOnlineConnected() {
+  return mode === 'online' && !!onlineRole && !!onlineState && !!ownPlayer();
+}
+
+// ---- 莊家結算 ----
+// 唔設賠付上限：下注唔會因莊家籌碼不足被拒；莊家照賠足贏家（本金＋1/2/3 倍）。
+// 但一破產就即刻輸：結算後籌碼去到 0 或以下即刻破產出局，唔可以負數繼續玩。
+
+function onlineBanker(state) {
+  var st = state || displayState || onlineState;
+  if (!st || !st.bankerId) return null;
+  return findPlayer(st, st.bankerId);
+}
+
+function isMeOnlineBanker() {
+  var st = displayState || onlineState;
+  return !!(st && st.bankerId && st.bankerId === myId);
+}
+
+function betsBreakdownText(b) {
+  var parts = [];
+  SYMBOLS.forEach(function (s) {
+    if (b && b[s.id]) parts.push(symbolName(s) + ' ' + b[s.id]);
+  });
+  return parts.join(t('joiner'));
+}
+
+function clearHits() {
+  document.querySelectorAll('.cell.hit').forEach(function (c) { c.classList.remove('hit'); });
+}
+
+function markHits(diceIds) {
+  clearHits();
+  (diceIds || []).forEach(function (id) {
+    var cell = document.querySelector('.cell[data-id="' + id + '"]');
+    if (cell) cell.classList.add('hit');
+  });
+}
+
+function updateRoleUI() {
+  var online = mode === 'online';
+  $('soloRoleBar').hidden = online;
+  $('soloAsPlayerBtn').classList.toggle('selected', soloRole === 'player');
+  $('soloAsBankerBtn').classList.toggle('selected', soloRole === 'banker');
+  $('soloAsPlayerBtn').setAttribute('aria-pressed', soloRole === 'player' ? 'true' : 'false');
+  $('soloAsBankerBtn').setAttribute('aria-pressed', soloRole === 'banker' ? 'true' : 'false');
+  $('soloAsPlayerBtn').disabled = rolling;
+  $('soloAsBankerBtn').disabled = rolling;
+  $('createAsPlayerBtn').classList.toggle('selected', createRole === 'player');
+  $('createAsBankerBtn').classList.toggle('selected', createRole === 'banker');
+  $('createAsPlayerBtn').setAttribute('aria-pressed', createRole === 'player' ? 'true' : 'false');
+  $('createAsBankerBtn').setAttribute('aria-pressed', createRole === 'banker' ? 'true' : 'false');
+
+  var bar = $('onlineRoleBar');
+  if (!online || !isOnlineConnected()) { bar.hidden = true; return; }
+  bar.hidden = false;
+  var banker = onlineBanker();
+  var phase = currentOnlinePhase();
+  var btn = $('onlineRoleBtn');
+  var meNow = ownPlayer();
+  if (meNow && meNow.bankrupt) {
+    $('onlineRoleStatus').innerHTML = t('roleBankrupt') +
+      t(banker ? 'roleHasBanker' : 'roleNoBankerHouse');
+    btn.hidden = true;
+    btn.disabled = true;
+  } else if (!banker) {
+    $('onlineRoleStatus').innerHTML = t('roleNoBanker');
+    btn.hidden = false;
+    btn.textContent = t('wantBanker');
+    btn.disabled = phase === 'rolling';
+  } else if (banker.id === myId) {
+    $('onlineRoleStatus').innerHTML = t('roleYouBanker');
+    btn.hidden = false;
+    btn.textContent = t('stepDown');
+    btn.disabled = phase === 'rolling';
+  } else {
+    $('onlineRoleStatus').innerHTML = t('roleBankerIs');
+    $('onlineRoleStatus').querySelector('strong').textContent = banker.name;
+    btn.hidden = true;
+    btn.disabled = true;
+  }
+}
+
+function updateUI() {
+  var online = mode === 'online';
+  var soloBanker = !online && soloRole === 'banker';
+  var uiState = displayState || onlineState;
+  var me = online ? ownPlayer() : null;
+  var myBets = online ? (me ? me.bets : {}) : (soloBanker ? {} : bets);
+  var iAmBanker = soloBanker || (online && isMeOnlineBanker());
+  var shownBalance = online ? (me ? me.balance : null) : balance;
+  $('balance').textContent = shownBalance === null ? '—'
+    : shownBalance + (shownBalance < 0 ? t('negSuffix') : '');
+  var tableBetTotal = 0;
+  if (online && uiState) {
+    uiState.players.forEach(function (p) { tableBetTotal += betsTotal(p.bets); });
+  } else if (soloBanker) {
+    cpuPlayers.forEach(function (p) { tableBetTotal += betsTotal(p.bets); });
+  }
+  $('totalBetLabel').textContent = t(iAmBanker ? 'tableBetLabel' : 'betLabel');
+  $('totalBet').textContent = iAmBanker ? tableBetTotal : betsTotal(myBets);
+  document.querySelectorAll('.chip').forEach(function (b) { b.disabled = iAmBanker || !!(online && me && me.bankrupt); });
+  paintChipSelector();
+
+  SYMBOLS.forEach(function (s) {
+    var el = $('bet-' + s.id);
+    var cell = document.querySelector('.cell[data-id="' + s.id + '"]');
+    var mine = myBets[s.id] || 0;
+    var tableTotal = 0;
+    // 邊位玩家喺呢格押咗幾多 → 每人一堆自己顏色嘅籌碼
+    var groups = [];
+    if (online && uiState) {
+      var ordered = uiState.players.slice().sort(function (a, b) {
+        return (a.id === myId ? 0 : 1) - (b.id === myId ? 0 : 1);
+      });
+      ordered.forEach(function (p) {
+        var amt = p.bets[s.id] || 0;
+        tableTotal += amt;
+        if (amt > 0) {
+          groups.push({
+            name: p.name, label: p.id === myId ? t('you') : p.name,
+            amount: amt, colorIdx: typeof p.colorIdx === 'number' ? p.colorIdx : 0,
+            me: p.id === myId
+          });
+        }
+      });
+    } else if (soloBanker) {
+      cpuPlayers.forEach(function (p) {
+        var amt = p.bets[s.id] || 0;
+        tableTotal += amt;
+        if (amt > 0) {
+          groups.push({
+            name: cpuName(p.idx), label: cpuShort(p.idx),
+            amount: amt, colorIdx: p.colorIdx, me: false
+          });
+        }
+      });
+    } else if (mine > 0) {
+      tableTotal = mine;
+      groups.push({ name: t('you'), label: t('you'), amount: mine, colorIdx: 0, me: true });
+    }
+    if (el) {
+      var showNames = online || soloBanker;
+      var sig = groups.map(function (g) {
+        return g.colorIdx + ':' + g.amount + ':' + g.label;
+      }).join('|') + '#' + (showNames ? 'n' : '');
+      if (el.dataset.sig !== sig) {
+        el.dataset.sig = sig;
+        el.innerHTML = '';
+        el.classList.toggle('many', groups.length > 2);
+        groups.forEach(function (g, gi) {
+          el.appendChild(makeChipGroup(g, showNames, g.me ? 180 : gi * 80));
+        });
+      }
+    }
+    if (cell) {
+      cell.classList.toggle('active', mine > 0);
+      cell.classList.toggle('others', (online || soloBanker) && tableTotal > mine);
+      var aria = t('betOn', { name: symbolName(s) });
+      if (mine > 0) aria += t('ariaYouBet', { amt: mine });
+      if (tableTotal > mine) aria += t('ariaTableBet', { amt: tableTotal });
+      cell.setAttribute('aria-label', aria);
+    }
+  });
+
+  var phase = online && uiState ? uiState.phase : 'betting';
+  var busy = online ? (phase === 'rolling' || !isOnlineConnected()) : rolling;
+  $('clearBtn').disabled = busy || betsTotal(myBets) === 0;
+  $('resetBtn').disabled = online ? (phase === 'rolling' || !isOnlineConnected()) : rolling;
+  $('resetBtn').textContent = !online ? t('restart') : (onlineRole === 'host' ? t('resetTable') : t('leaveRoom'));
+
+  var rollBtn = $('rollBtn');
+  if (!online) {
+    rollBtn.textContent = t('roll');
+    rollBtn.disabled = soloBanker
+      ? (rolling || tableBetTotal === 0)
+      : (rolling || balance + totalBet() <= 0);
+  } else {
+    var banker = onlineBanker(uiState);
+    var iRoll = banker ? banker.id === myId : onlineRole === 'host';
+    if (phase === 'rolling') {
+      rollBtn.textContent = t('rollingBtn');
+      rollBtn.disabled = true;
+    } else if (iRoll) {
+      rollBtn.textContent = t('roll');
+      rollBtn.disabled = busy;
+    } else {
+      rollBtn.textContent = t(banker ? 'waitBankerRoll' : 'waitHostRoll');
+      rollBtn.disabled = true;
+    }
+  }
+
+  updateRoleUI();
+  renderPlayers();
+}
+
+function renderPlayers() {
+  var panel = $('playersPanel');
+  var list = $('playersList');
+  var rows = null; // {name, balance, bets, lastNet, host, banker, me}
+  if (mode === 'online') {
+    var state = displayState || onlineState;
+    if (!state) { panel.hidden = true; list.innerHTML = ''; return; }
+    var banker = onlineBanker(state);
+    $('playersTitle').textContent = t('playersTitle', { n: state.players.length }) +
+      (banker ? t('titleBanker', { name: banker.name }) : t('titleNoBanker')) +
+      t(state.phase === 'rolling' ? 'titleRolling' : 'titleBetting');
+    rows = state.players.map(function (pl) {
+      return { name: pl.name, balance: pl.balance, bets: pl.bets, lastNet: pl.lastNet,
+        host: !!pl.host, banker: !!state.bankerId && pl.id === state.bankerId, me: pl.id === myId,
+        bankrupt: !!pl.bankrupt, colorIdx: typeof pl.colorIdx === 'number' ? pl.colorIdx : 0 };
+    });
+  } else if (soloRole === 'banker') {
+    $('playersTitle').textContent = t('soloBankerTitle', { round: soloRound }) +
+      (rolling ? t('titleRolling') : '');
+    rows = [{ name: t('you'), balance: balance, bets: {}, lastNet: soloBankerLastNet,
+      host: false, banker: !soloBankerBankrupt, me: true, bankrupt: soloBankerBankrupt, colorIdx: 0 }]
+      .concat(cpuPlayers.map(function (pl) {
+        return { name: cpuName(pl.idx), balance: pl.balance, bets: pl.bets, lastNet: pl.lastNet,
+          host: false, banker: false, me: false, bankrupt: !!pl.bankrupt, colorIdx: pl.colorIdx };
+      }));
+  } else {
+    panel.hidden = true; list.innerHTML = ''; return;
+  }
+  panel.hidden = false;
+  list.innerHTML = '';
+  rows.forEach(function (p) {
+    var card = document.createElement('div');
+    card.className = 'player-card' + (p.me ? ' me' : '') + (p.banker ? ' banker' : '') + (p.bankrupt ? ' bankrupt' : '');
+
+    var nameRow = document.createElement('div');
+    nameRow.className = 'player-name';
+    var dot = document.createElement('span');
+    dot.className = 'color-dot';
+    paintChipEl(dot, p.colorIdx);
+    dot.title = t('colorDotTitle', { color: colorName(p.colorIdx) }) + (p.banker ? t('bankerTitleSuffix') : '');
+    nameRow.appendChild(dot);
+    var nm = document.createElement('span');
+    nm.className = 'nm';
+    nm.textContent = p.name;
+    nameRow.appendChild(nm);
+    if (p.bankrupt) {
+      var kb = document.createElement('span');
+      kb.className = 'badge bankrupt'; kb.textContent = t('badgeBankrupt');
+      nameRow.appendChild(kb);
+    }
+    if (p.banker) {
+      var bb = document.createElement('span');
+      bb.className = 'badge banker'; bb.textContent = t('badgeBanker');
+      nameRow.appendChild(bb);
+    }
+    if (p.host) {
+      var hb = document.createElement('span');
+      hb.className = 'badge'; hb.textContent = t('badgeHost');
+      nameRow.appendChild(hb);
+    }
+    if (p.me) {
+      var yb = document.createElement('span');
+      yb.className = 'badge you'; yb.textContent = t('badgeYou');
+      nameRow.appendChild(yb);
+    }
+    card.appendChild(nameRow);
+
+    var stats = document.createElement('div');
+    stats.className = 'player-stats';
+    var bet = betsTotal(p.bets);
+    var strongNum = function (value) {
+      var strong = document.createElement('strong');
+      strong.textContent = String(safeNumber(value, 0));
+      return strong;
+    };
+    stats.appendChild(document.createTextNode(t('statChips')));
+    stats.appendChild(strongNum(p.balance));
+    if (p.balance < 0) {
+      var neg = document.createElement('span');
+      neg.className = 'lose';
+      neg.textContent = t('negSuffix');
+      stats.appendChild(neg);
+    }
+    if (p.bankrupt) {
+      stats.appendChild(document.createTextNode(t('statBankrupt')));
+    } else if (p.banker) {
+      stats.appendChild(document.createTextNode(t('statBankerNoBet')));
+    } else {
+      stats.appendChild(document.createTextNode(t('statBet')));
+      stats.appendChild(strongNum(bet));
+      var breakdown = betsBreakdownText(p.bets);
+      if (breakdown) stats.appendChild(document.createTextNode(t('paren', { text: breakdown })));
+      else if (p.balance <= 0) stats.appendChild(document.createTextNode(t('statOutOfChips')));
+    }
+    if (typeof p.lastNet === 'number') {
+      var net = document.createElement('span');
+      net.className = p.lastNet > 0 ? 'win' : (p.lastNet < 0 ? 'lose' : 'muted');
+      net.textContent = t('statLast', { net: signedNet(p.lastNet) });
+      stats.appendChild(net);
+    }
+    card.appendChild(stats);
+    list.appendChild(card);
+  });
+}
+
+function placeBet(id) {
+  if (mode === 'online') {
+    if (!isOnlineConnected()) {
+      setOnlineStatus('statusNeedRoomFirst', 'error');
+      return;
+    }
+    if (currentOnlinePhase() === 'rolling') return;
+    if (isMeOnlineBanker()) {
+      setResultOverride({ mainKey: 'bankerNoBetMain', subKey: 'bankerNoBetOnlineSub' });
+      return;
+    }
+    var meBankrupt = ownPlayer();
+    if (meBankrupt && meBankrupt.bankrupt) {
+      setResultOverride({ mainKey: 'bankruptNoBetMain', mainClass: 'bankrupt-note', subKey: 'bankruptWaitResetSub' });
+      return;
+    }
+    var meNow = ownPlayer();
+    if (meNow && meNow.balance >= chip) { sfxTick(); flyChipToCell(id); }
+    if (onlineRole === 'host') {
+      hostPlaceBet(myId, id, chip);
+    } else if (hostConn && hostConn.open) {
+      hostConn.send({ type: 'bet', symbol: id, chip: chip });
+    } else {
+      setOnlineStatus('errDisconnected', 'error');
+    }
+    return;
+  }
+  if (rolling) return;
+  if (soloRole === 'banker') {
+    setSoloResult({ kind: 'mainSub', mainKey: 'bankerNoBetMain', subKey: 'bankerNoBetSoloSub' });
+    return;
+  }
+  clearHits(); soloHits = [];
+  if (balance < chip) {
+    setSoloResult({ kind: 'mainSub', mainKey: 'insufficientMain', params: { chip: chip },
+      subKey: balance > 0 ? 'trySmallerSub' : 'restartSub' });
+    return;
+  }
+  balance -= chip;
+  bets[id] = (bets[id] || 0) + chip;
+  sfxTick();
+  flyChipToCell(id);
+  updateUI();
+}
+
+// ---- 單人做莊：電腦玩家下注（唔受莊家籌碼限制，莊家照賠足；破產即出局）----
+function placeCpuBets() {
+  cpuPlayers.forEach(function (cpu) {
+    cpu.bets = {};
+    if (cpu.bankrupt || cpu.balance < 10) return;
+    var spots = 1 + Math.floor(Math.random() * 3); // 押 1–3 個圖案
+    var ids = SYMBOLS.map(function (s) { return s.id; });
+    for (var i = ids.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
+    }
+    for (var k = 0; k < spots && cpu.balance >= 10; k++) {
+      var choices = [10, 20, 30, 50, 50, 100];
+      var amt = choices[Math.floor(Math.random() * choices.length)];
+      amt = Math.min(amt, Math.floor(cpu.balance / 10) * 10);
+      if (amt < 10) break;
+      cpu.balance -= amt;
+      cpu.bets[ids[k]] = (cpu.bets[ids[k]] || 0) + amt;
+    }
+  });
+}
+
+function cpuTableTotal() {
+  return cpuPlayers.reduce(function (sum, p) { return sum + betsTotal(p.bets); }, 0);
+}
+
+
+// 單人結果用語言中立描述儲存，切換語言即時按新語言重繪
+function setSoloResult(desc) {
+  soloResult = desc;
+  renderSoloResult();
+}
+function signedNet(net) { return (net > 0 ? '+' : '') + net; }
+function renderSoloResult() {
+  var d = soloResult || { kind: 'hint' };
+  var html = '';
+  if (d.kind === 'hint') {
+    html = '<span class="muted">' + t('resHint') + '</span>';
+  } else if (d.kind === 'msg') {
+    html = '<span class="muted">' + t(d.key, d.params) + '</span>';
+  } else if (d.kind === 'mainSub') {
+    html = '<span class="' + (d.mainClass || 'lose') + '">' + t(d.mainKey, d.params) + '</span>' +
+      (d.subKey ? '<span class="muted">' + t(d.subKey, d.params) + '</span>' : '');
+  } else if (d.kind === 'playerOutcome') {
+    var details = d.details.map(function (x) {
+      var name = symbolName(symbolById(x.symbol));
+      return x.count === 0
+        ? '<span class="lose">' + t('detailLose', { name: name, bet: x.bet }) + '</span>'
+        : '<span class="win">' + t('detailWin', { name: name, count: x.count, win: x.win, ret: x.bet + x.win }) + '</span>';
+    });
+    var net = d.totalReturn - d.staked;
+    var summary = d.totalReturn > 0
+      ? '<span class="' + (net >= 0 ? 'win' : 'lose') + '">' +
+        t('summaryReturn', { ret: d.totalReturn, net: signedNet(net) }) + '</span>'
+      : '<span class="lose">' + t('summaryNoWin', { staked: d.staked }) + '</span>';
+    html = '<span>' + details.join(t('detailJoiner')) + '</span><hr>' + summary;
+    if (d.bankrupt) {
+      html += '<span class="bankrupt-note">' + t('bankruptYouMain') + '</span>' +
+        '<span class="muted">' + t('bankruptSoloPlayerSub') + '</span>';
+    }
+  } else if (d.kind === 'bankerOutcome') {
+    var diceNames = d.dice.map(function (id) { return symbolName(symbolById(id)); }).join(t('joiner'));
+    html = '<span>' + t('roundDice', { round: d.round, dice: diceNames }) + '</span><hr>' +
+      '<div class="outcome-list">';
+    d.rows.forEach(function (r) {
+      var detail = r.details.map(function (x) {
+        var name = symbolName(symbolById(x.symbol));
+        return x.count === 0
+          ? t('rowDetailLose', { name: name, bet: x.bet })
+          : t('rowDetailWin', { name: name, bet: x.bet, count: x.count, win: x.win });
+      }).join(t('joiner'));
+      html += '<div class="outcome-row"><span class="who">' + cpuName(r.cpuIdx) +
+        (r.bankrupt ? t('bankruptParen') : '') +
+        (detail ? t('paren', { text: detail }) : '') + '</span>' +
+        (r.staked === 0
+          ? '<span class="muted">' + t('noBet') + '</span>'
+          : '<span class="' + (r.net > 0 ? 'win' : (r.net < 0 ? 'lose' : 'muted')) + '">' +
+            t('netLabel', { net: signedNet(r.net) }) + '</span>') + '</div>';
+    });
+    html += '<div class="outcome-row"><span class="who">' +
+      t('bankerRow', { collected: d.collected, paid: d.paidWin }) + '</span>' +
+      '<span class="' + (d.bankerNet > 0 ? 'win' : (d.bankerNet < 0 ? 'lose' : 'muted')) + '">' +
+      t('netLabel', { net: signedNet(d.bankerNet) }) + '</span></div></div>';
+    if (d.newlyBankrupt.length) {
+      html += '<span class="bankrupt-note">' + t('cpuBankruptAnnounce', {
+        names: d.newlyBankrupt.map(function (i) { return cpuName(i); })
+      }) + '</span>';
+    }
+    if (d.bankerBankrupt) {
+      html += '<span class="bankrupt-note">' + t('bankruptYouMain') + '</span>' +
+        '<span class="muted">' + t('bankerBankruptSub', { bal: d.bankerBalance }) + '</span>';
+    } else if (d.nextState === 'allBankrupt') {
+      html += '<span class="win">' + t('allCpuBankrupt') + '</span>' +
+        '<span class="muted">' + t('bankruptRestartPlayerSub') + '</span>';
+    } else if (d.nextState === 'next') {
+      html += '<span class="muted">' + t('nextCpuBets') + '</span>';
+    } else {
+      html += '<span class="lose">' + t('cpuLowChips') + '</span>' +
+        '<span class="muted">' + t('bankruptRestartPlayerSub') + '</span>';
+    }
+  }
+  $('result').innerHTML = html;
+}
+
+function resetSoloTable(msgKey) {
+  clearHits(); soloHits = [];
+  balance = START_BALANCE;
+  bets = {};
+  soloDice = null;
+  soloRound = 1;
+  soloBankerLastNet = null;
+  soloBankerBankrupt = false;
+  cpuPlayers = makeCpuPlayers();
+  diceEls.forEach(function (d) { d.innerHTML = '—'; });
+  if (soloRole === 'banker') placeCpuBets();
+  setSoloResult({ kind: 'msg',
+    key: msgKey || (soloRole === 'banker' ? 'resBankerStart' : 'resPlayerStart'),
+    params: { bal: START_BALANCE } });
+  updateUI();
+}
+
+function setSoloRole(role) {
+  if (rolling || role === soloRole) { updateUI(); return; }
+  soloRole = role;
+  resetSoloTable(role === 'banker' ? 'resSwitchBanker' : 'resSwitchPlayer');
+}
+
+function clearBets() {
+  if (mode === 'online') {
+    if (!isOnlineConnected() || currentOnlinePhase() === 'rolling') return;
+    if (onlineRole === 'host') {
+      hostClearBets(myId);
+    } else if (hostConn && hostConn.open) {
+      hostConn.send({ type: 'clear' });
+    }
+    return;
+  }
+  if (rolling || soloRole === 'banker') return;
+  clearHits(); soloHits = [];
+  balance += totalBet();
+  bets = {};
+  updateUI();
+}
+
+function resetGame() {
+  if (mode === 'online') {
+    if (!isOnlineConnected() || currentOnlinePhase() === 'rolling') return;
+    if (onlineRole === 'host') {
+      hostResetTable();
+    } else {
+      leaveRoom(true);
+    }
+    return;
+  }
+  if (rolling) return;
+  resetSoloTable(soloRole === 'banker' ? 'resResetBanker' : 'resResetPlayer');
+}
+
+function randomSymbol() {
+  return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+}
+
+function startDiceCycling() {
+  stopDiceCycling();
+  diceEls.forEach(function (d) { d.classList.add('rolling'); });
+  diceAnim = setInterval(function () {
+    diceEls.forEach(function (d) { d.innerHTML = randomSymbol().svg; });
+  }, 70);
+}
+
+function stopDiceCycling() {
+  if (diceAnim) { clearInterval(diceAnim); diceAnim = null; }
+  diceEls.forEach(function (d) { d.classList.remove('rolling'); });
+}
+
+function stopDiceAnimation() { stopDiceCycling(); }
+
+function setCupState(name) {
+  $('diceCup').className = 'dice-cup' + (name ? ' is-' + name : '');
+}
+
+function cancelCupAnimation() {
+  cupTimers.forEach(function (t) { clearTimeout(t); });
+  cupTimers = [];
+  cupActive = false;
+  cupRevealing = false;
+  cupFinishScheduled = false;
+  cupStage = '';
+  pendingOnlineState = null;
+  stopDiceCycling();
+  setCupState('');
+  var area = $('diceArea');
+  area.classList.remove('gathered');
+  area.classList.remove('cup-covered');
+  area.classList.remove('cup-active');
+  area.classList.remove('cup-revealing');
+  area.classList.remove('settling');
+}
+
+// 蓋盅 → 搖盅 → 停一停（等 finishCupAnimation 揭盅）
+function startCupAnimation() {
+  cancelCupAnimation();
+  cupActive = true;
+  cupStage = 'shake';
+  cupStartedAt = Date.now();
+  var area = $('diceArea');
+  area.classList.add('gathered');
+  area.classList.add('cup-active');
+  setCupState('in');
+  startDiceCycling();
+  // 盅跌落冚實之前將骰子完全隱藏，搖盅同停頓期間一粒都唔會露出
+  cupTimers.push(setTimeout(function () {
+    if (cupActive) area.classList.add('cup-covered');
+  }, 60));
+  cupTimers.push(setTimeout(function () {
+    if (cupActive) setCupState('shaking');
+  }, CUP_DROP_MS));
+  cupTimers.push(setTimeout(function () {
+    if (!cupActive) return;
+    cupStage = 'pause';
+    setCupState('paused');
+    $('result').innerHTML = '<span class="muted">' + t('openingText') + '</span>';
+  }, CUP_DROP_MS + CUP_SHAKE_MS));
+}
+
+// 揭盅：等搖盅＋停頓完成後，盅升起傾側移開，骰子定格彈跳，之後先執行 done（顯示派彩）
+function finishCupAnimation(diceIds, done) {
+  if (!cupActive) {
+    showDice(diceIds);
+    if (done) done();
+    return;
+  }
+  if (cupFinishScheduled) return;
+  cupFinishScheduled = true;
+  var wait = Math.max(0, cupStartedAt + CUP_HOLD_MS - Date.now());
+  cupTimers.push(setTimeout(function () {
+    cupStage = 'lift';
+    stopDiceCycling();
+    diceEls.forEach(function (d, i) {
+      var sym = diceIds && symbolById(diceIds[i]);
+      d.innerHTML = sym ? sym.svg : '—';
+    });
+    setCupState('lifting');
+    var area = $('diceArea');
+    area.classList.add('cup-revealing');
+    area.classList.remove('gathered');
+    sfxCupLift();
+    // 盅升起移開之後先顯示骰面，避免揭盅途中偷步露出結果
+    cupTimers.push(setTimeout(function () { area.classList.remove('cup-covered'); }, 260));
+    cupTimers.push(setTimeout(function () { area.classList.add('settling'); }, 300));
+    cupTimers.push(setTimeout(function () {
+      cupActive = false;
+      cupFinishScheduled = false;
+      cupRevealing = false;
+      cupStage = '';
+      setCupState('');
+      area.classList.remove('cup-active');
+      area.classList.remove('cup-revealing');
+      if (done) done();
+      setTimeout(function () { area.classList.remove('settling'); }, 550);
+    }, CUP_LIFT_MS));
+  }, wait));
+}
+
+function showDice(diceIds) {
+  if (cupActive) cancelCupAnimation();
+  stopDiceCycling();
+  if (!diceIds || !diceIds.length) {
+    diceEls.forEach(function (d) { d.innerHTML = '—'; });
+    return;
+  }
+  diceEls.forEach(function (d, i) {
+    var sym = symbolById(diceIds[i]);
+    d.innerHTML = sym ? sym.svg : '—';
+  });
+}
+
+function rollSoloBanker() {
+  if (rolling) return;
+  if (soloBankerBankrupt) {
+    setSoloResult({ kind: 'mainSub', mainKey: 'bankruptYouMain', mainClass: 'bankrupt-note',
+      subKey: 'bankruptRestartPlayerSub' });
+    return;
+  }
+  if (cpuTableTotal() === 0) {
+    setSoloResult({ kind: 'mainSub', mainKey: 'cpuNoChipsMain', subKey: 'bankruptRestartPlayerSub' });
+    return;
+  }
+  clearHits(); soloHits = [];
+  rolling = true;
+  updateUI();
+  $('result').innerHTML = '<span class="muted">' + t('rollingText') + '</span>';
+  startCupAnimation();
+  sfxDice();
+  var roundNo = soloRound;
+  setTimeout(function () {
+    var result = [randomSymbol(), randomSymbol(), randomSymbol()];
+    soloDice = result.map(function (r) { return r.id; });
+    finishCupAnimation(soloDice, function () {
+      var collected = 0; // 收輸注
+      var paidWin = 0;   // 賠贏金（本金由注池退回）
+      var rows = [];
+      cpuPlayers.forEach(function (cpu) {
+        var staked = betsTotal(cpu.bets);
+        var returned = 0;
+        var details = [];
+        SYMBOLS.forEach(function (sym) {
+          var betAmt = cpu.bets[sym.id] || 0;
+          if (!betAmt) return;
+          var count = result.filter(function (r) { return r.id === sym.id; }).length;
+          var win = betAmt * count;
+          if (count === 0) {
+            collected += betAmt;
+          } else {
+            paidWin += win;
+            returned += betAmt + win;
+          }
+          details.push({ symbol: sym.id, count: count, bet: betAmt, win: win });
+        });
+        cpu.balance += returned;
+        cpu.lastNet = returned - staked;
+        cpu.bets = {};
+        var newlyBankrupt = !cpu.bankrupt && cpu.balance <= 0;
+        if (newlyBankrupt) cpu.bankrupt = true;
+        rows.push({ cpuIdx: cpu.idx, staked: staked, net: cpu.lastNet,
+          details: details, bankrupt: cpu.bankrupt, newlyBankrupt: newlyBankrupt });
+      });
+      var bankerNet = collected - paidWin;
+      balance += bankerNet; // 照賠足嗰局；賠到 0 或以下即刻破產輸咗
+      soloBankerLastNet = bankerNet;
+      if (balance <= 0) soloBankerBankrupt = true;
+      soloHits = soloDice.slice();
+      markHits(soloDice);
+      rolling = false;
+      soloRound += 1;
+
+      var nextState;
+      if (soloBankerBankrupt) {
+        nextState = 'bankerBankrupt';
+      } else if (cpuPlayers.every(function (c) { return c.bankrupt; })) {
+        nextState = 'allBankrupt';
+      } else if (cpuPlayers.some(function (c) { return !c.bankrupt && c.balance >= 10; })) {
+        placeCpuBets();
+        nextState = 'next';
+      } else {
+        nextState = 'lowChips';
+      }
+      setSoloResult({ kind: 'bankerOutcome', round: roundNo, dice: soloDice.slice(),
+        rows: rows, collected: collected, paidWin: paidWin, bankerNet: bankerNet,
+        bankerBalance: balance, bankerBankrupt: soloBankerBankrupt,
+        newlyBankrupt: rows.filter(function (r) { return r.newlyBankrupt; })
+          .map(function (r) { return r.cpuIdx; }),
+        nextState: nextState });
+      if (bankerNet > 0) sfxWin(); else if (bankerNet < 0) sfxLose();
+      updateUI();
+    });
+  }, CUP_HOLD_MS);
+}
+
+function doRoll() {
+  if (mode === 'online') {
+    if (onlineRole === 'host') hostRoll(myId);
+    else if (isMeOnlineBanker() && hostConn && hostConn.open) hostConn.send({ type: 'roll' });
+    return;
+  }
+  if (soloRole === 'banker') { rollSoloBanker(); return; }
+  if (rolling) return;
+  var stakedTotal = totalBet();
+  if (stakedTotal === 0) {
+    setSoloResult({ kind: 'mainSub', mainKey: 'pleaseBetMain', subKey: 'pleaseBetSub' });
+    return;
+  }
+  clearHits(); soloHits = [];
+  rolling = true;
+  updateUI();
+  $('result').innerHTML = '<span class="muted">' + t('rollingText') + '</span>';
+  startCupAnimation();
+  sfxDice();
+
+  setTimeout(function () {
+    var result = [randomSymbol(), randomSymbol(), randomSymbol()];
+    soloDice = result.map(function (r) { return r.id; });
+    finishCupAnimation(soloDice, function () {
+
+    // 標準派彩：中 1／2／3 隻贏 1／2／3 倍，另退回本金
+    var totalReturn = 0;
+    var details = [];
+    SYMBOLS.forEach(function (sym) {
+      var betAmt = bets[sym.id] || 0;
+      if (!betAmt) return;
+      var count = result.filter(function (r) { return r.id === sym.id; }).length;
+      var win = betAmt * count;
+      if (count > 0) {
+        totalReturn += betAmt + win;
+        soloHits.push(sym.id);
+        var cell = document.querySelector('.cell[data-id="' + sym.id + '"]');
+        if (cell) cell.classList.add('hit');
+      }
+      details.push({ symbol: sym.id, count: count, bet: betAmt, win: win });
+    });
+
+    balance += totalReturn;
+    bets = {};
+    rolling = false;
+
+    setSoloResult({ kind: 'playerOutcome', details: details,
+      totalReturn: totalReturn, staked: stakedTotal, bankrupt: balance <= 0 });
+    if (totalReturn > 0) sfxWin(); else sfxLose();
+    updateUI();
+    });
+  }, CUP_HOLD_MS);
+}
+
+// ---------- 線上模式：介面與連線管理 ----------
+// key 係語言中立訊息 key（切換語言會重繪）；唔係 key 就當原文顯示（舊版房主通知）
+function setOnlineStatus(key, kind, params) {
+  if (!key) { statusDesc = null; }
+  else if (STRINGS.zh[key] !== undefined) { statusDesc = { key: key, params: params || null, kind: kind || '' }; }
+  else { statusDesc = { text: key, kind: kind || '' }; }
+  renderStatusDesc();
+}
+
+function normalizeRoomCode(value) {
+  return String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+}
+
+function isValidRoomCode(code) {
+  if (!code || code.length !== 6) return false;
+  for (var i = 0; i < code.length; i++) {
+    if (ROOM_ALPHABET.indexOf(code[i]) === -1) return false;
+  }
+  return true;
+}
+
+function generateRoomCode() {
+  var code = '';
+  for (var i = 0; i < 6; i++) {
+    code += ROOM_ALPHABET[Math.floor(Math.random() * ROOM_ALPHABET.length)];
+  }
+  return code;
+}
+
+function peerIdFor(code) { return PEER_PREFIX + code.toLowerCase(); }
+
+function inviteUrl() {
+  try {
+    var url = new URL(window.location.href);
+    url.searchParams.set('room', roomCode);
+    url.hash = '';
+    return url.toString();
+  } catch (e) {
+    return '?room=' + roomCode;
+  }
+}
+
+function readName() {
+  var name = $('nameInput').value.trim().slice(0, 12);
+  if (!name) {
+    setOnlineStatus('statusNeedName', 'error');
+    $('nameInput').focus();
+    return '';
+  }
+  return name;
+}
+
+function setConnectingUI() {
+  var busy = connecting || !!onlineRole;
+  $('createRoomBtn').disabled = busy;
+  $('joinRoomBtn').disabled = busy;
+  $('createAsPlayerBtn').disabled = busy;
+  $('createAsBankerBtn').disabled = busy;
+  $('nameInput').disabled = connecting;
+  $('roomCodeInput').disabled = connecting;
+  $('createRoomBtn').textContent = t(connecting && pendingAction === 'create' ? 'creating' : 'createRoom');
+  $('joinRoomBtn').textContent = t(connecting && pendingAction === 'join' ? 'joining' : 'joinRoom');
+}
+
+function showRoomInfo() {
+  $('onlineSetup').hidden = true;
+  $('roomInfo').hidden = false;
+  $('roomCodeText').textContent = roomCode;
+  $('inviteLink').value = inviteUrl();
+}
+
+function showOnlineSetup() {
+  $('onlineSetup').hidden = false;
+  $('roomInfo').hidden = true;
+}
+
+function updateModeUI() {
+  var online = mode === 'online';
+  $('soloTab').classList.toggle('selected', !online);
+  $('onlineTab').classList.toggle('selected', online);
+  $('soloTab').setAttribute('aria-pressed', online ? 'false' : 'true');
+  $('onlineTab').setAttribute('aria-pressed', online ? 'true' : 'false');
+  $('onlinePanel').hidden = !online;
+  $('gameArea').hidden = online && !isOnlineConnected();
+  setConnectingUI();
+  updateUI();
+}
+
+function setMode(next) {
+  if (next === mode) { updateModeUI(); return; }
+  if (next === 'solo') {
+    if (onlineRole || connecting) leaveRoom(false);
+    mode = 'solo';
+    resultOverride = null;
+    showDice(soloDice);
+    markHits(soloHits);
+    renderSoloResult();
+    updateModeUI();
+    return;
+  }
+  mode = 'online';
+  if (!onlineRole && !connecting && !$('onlineStatus').textContent) {
+    setOnlineStatus('statusCreateOrJoin');
+  }
+  if (isOnlineConnected()) applyOnlineState(onlineState);
+  updateModeUI();
+}
+
+function clearConnectTimer() {
+  if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
+}
+
+function cleanupConnection() {
+  clearConnectTimer();
+  stopDiceAnimation();
+  cancelCupAnimation();
+  displayState = null;
+  lastAppliedPhase = null;
+  var oldPeer = peer;
+  peer = null;
+  hostConn = null;
+  guestConns = {};
+  onlineRole = null;
+  onlineState = null;
+  myId = '';
+  connecting = false;
+  pendingAction = '';
+  lastShownRound = 0;
+  lastNoticeId = 0;
+  noticeCounter = 0;
+  if (oldPeer) {
+    try { oldPeer.destroy(); } catch (e) { /* 已斷線 */ }
+  }
+}
+
+function failOnline(message, params) {
+  intentionalLeave = true;
+  cleanupConnection();
+  intentionalLeave = false;
+  roomCode = normalizeRoomCode($('roomCodeInput').value);
+  showOnlineSetup();
+  clearHits();
+  setOnlineStatus(message, 'error', params);
+  updateModeUI();
+}
+
+function leaveRoom(showMessage) {
+  if (!onlineRole && !connecting) return;
+  intentionalLeave = true;
+  var oldPeer = peer;
+  try {
+    if (onlineRole === 'host') {
+      Object.keys(guestConns).forEach(function (id) {
+        var conn = guestConns[id];
+        if (conn && conn.open) conn.send({ type: 'room-closed' });
+      });
+    } else if (hostConn && hostConn.open) {
+      hostConn.send({ type: 'leave' });
+    }
+  } catch (e) { /* 對方可能已離線 */ }
+
+  peer = null;
+  hostConn = null;
+  guestConns = {};
+  onlineRole = null;
+  onlineState = null;
+  myId = '';
+  connecting = false;
+  pendingAction = '';
+  lastShownRound = 0;
+  lastNoticeId = 0;
+  noticeCounter = 0;
+  clearConnectTimer();
+  stopDiceAnimation();
+  cancelCupAnimation();
+  displayState = null;
+  lastAppliedPhase = null;
+  clearHits();
+  if (oldPeer) {
+    setTimeout(function () {
+      try { oldPeer.destroy(); } catch (e) { /* 已斷線 */ }
+    }, 250);
+  }
+  intentionalLeave = false;
+  if (mode === 'online') {
+    showOnlineSetup();
+    if (showMessage) {
+      setOnlineStatus('statusLeft');
+    }
+    updateModeUI();
+  }
+}
+
+function copyInviteLink() {
+  var input = $('inviteLink');
+  var done = function () { setOnlineStatus('statusCopied', 'ok'); };
+  var fallback = function () {
+    input.focus();
+    input.select();
+    try {
+      if (document.execCommand('copy')) { done(); return; }
+    } catch (e) { /* 改為手動複製 */ }
+    setOnlineStatus('statusCopyFail', 'error');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(input.value).then(done, fallback);
+  } else {
+    fallback();
+  }
+}
+
+// ---------- 線上模式：房主權威邏輯 ----------
+function findPlayer(state, id) {
+  if (!state) return null;
+  for (var i = 0; i < state.players.length; i++) {
+    if (state.players[i].id === id) return state.players[i];
+  }
+  return null;
+}
+
+function uniquePlayerName(name, exceptId) {
+  var base = String(name || '玩家').trim().slice(0, 12) || '玩家';
+  var candidate = base;
+  var n = 2;
+  while (onlineState.players.some(function (p) { return p.id !== exceptId && p.name === candidate; })) {
+    candidate = base + '（' + n + '）';
+    n++;
+  }
+  return candidate;
+}
+
+function syncHostState(noticeKey, noticeKind, noticeParams) {
+  if (onlineRole !== 'host' || !onlineState) return;
+  if (noticeKey) {
+    noticeCounter++;
+    onlineState.notice = { id: noticeCounter, key: noticeKey, params: noticeParams || null, kind: noticeKind || '' };
+  }
+  var msg = { type: 'state', roomCode: roomCode, state: onlineState };
+  Object.keys(guestConns).forEach(function (id) {
+    var conn = guestConns[id];
+    if (conn && conn.open) {
+      try { conn.send(msg); } catch (e) { /* 之後由 close 事件清理 */ }
+    }
+  });
+  applyOnlineState(onlineState);
+}
+
+function sendHostError(playerId, key, params) {
+  if (playerId === myId) {
+    setResultOverride({ mainKey: key, params: params || null });
+    return;
+  }
+  var conn = guestConns[playerId];
+  if (conn && conn.open) {
+    conn.send({ type: 'error', key: key, params: params || null,
+      message: tIn('zh', key, params) }); // 舊版客人睇中文原文
+  }
+}
+
+function hostPlaceBet(playerId, symbolId, chipValue) {
+  if (!onlineState || onlineState.phase === 'rolling' || cupActive) return;
+  var player = findPlayer(onlineState, playerId);
+  if (!player || !symbolById(symbolId) || CHIP_VALUES.indexOf(chipValue) === -1) return;
+  if (onlineState.bankerId === playerId) {
+    sendHostError(playerId, 'errBankerNoBet');
+    return;
+  }
+  if (player.bankrupt) {
+    sendHostError(playerId, 'errBankruptNoBet');
+    return;
+  }
+  if (player.balance < chipValue) {
+    if (player.balance > 0) sendHostError(playerId, 'errInsufficient', { chip: chipValue });
+    else sendHostError(playerId, 'errOutOfChips');
+    return;
+  }
+  player.balance -= chipValue;
+  player.bets[symbolId] = (player.bets[symbolId] || 0) + chipValue;
+  onlineState.showHits = false;
+  syncHostState();
+}
+
+function hostClearBets(playerId) {
+  if (!onlineState || onlineState.phase === 'rolling' || cupActive) return;
+  var player = findPlayer(onlineState, playerId);
+  if (!player) return;
+  player.balance += betsTotal(player.bets);
+  player.bets = {};
+  syncHostState();
+}
+
+function hostResetTable() {
+  if (!onlineState || onlineState.phase === 'rolling' || cupActive) return;
+  onlineState.phase = 'betting';
+  onlineState.dice = null;
+  onlineState.lastResult = null;
+  onlineState.showHits = false;
+  onlineState.round = 1;
+  onlineState.players.forEach(function (p) {
+    p.balance = START_BALANCE;
+    p.bets = {};
+    p.lastNet = null;
+    p.bankrupt = false;
+  });
+  lastShownRound = 0;
+  syncHostState(onlineState.bankerId ? 'noticeResetBanker' : 'noticeReset', 'ok',
+    { bal: START_BALANCE });
+}
+
+function hostSetBanker(playerId, wantBanker) {
+  if (!onlineState || onlineState.phase === 'rolling' || cupActive) return;
+  var player = findPlayer(onlineState, playerId);
+  if (!player) return;
+  if (wantBanker) {
+    if (player.bankrupt) {
+      sendHostError(playerId, 'errBankruptNoBank');
+      return;
+    }
+    if (onlineState.bankerId === playerId) return;
+    if (onlineState.bankerId) {
+      var current = findPlayer(onlineState, onlineState.bankerId);
+      sendHostError(playerId, 'errBankerTaken',
+        { name: current ? current.name : tIn('zh', 'otherPlayer') });
+      return;
+    }
+    // 做莊唔下注：退回自己已落嘅注
+    player.balance += betsTotal(player.bets);
+    player.bets = {};
+    onlineState.bankerId = playerId;
+    onlineState.showHits = false;
+    syncHostState('noticeBecameBanker', 'ok', { name: player.name });
+  } else {
+    if (onlineState.bankerId !== playerId) return;
+    onlineState.bankerId = null;
+    syncHostState('noticeSteppedDown', '', { name: player.name });
+  }
+}
+
+function hostRoll(requesterId) {
+  if (onlineRole !== 'host' || !onlineState || onlineState.phase === 'rolling' || cupActive) return;
+  // 有莊家由莊家搖骰（莊家唔係房主時，經房主驗證後開骰）；無莊家由房主搖
+  var rollerId = onlineState.bankerId || myId;
+  if (requesterId !== rollerId) return;
+  var tableTotal = onlineState.players.reduce(function (sum, p) { return sum + betsTotal(p.bets); }, 0);
+  if (tableTotal === 0) {
+    sendHostError(requesterId, onlineState.bankerId ? 'errNoBetsBanker' : 'errNoBetsHost');
+    return;
+  }
+  var bankerAtRoll = onlineState.bankerId || null;
+  var bankerPlayerAtRoll = bankerAtRoll ? findPlayer(onlineState, bankerAtRoll) : null;
+  var bankerNameAtRoll = bankerPlayerAtRoll ? bankerPlayerAtRoll.name : '';
+  onlineState.phase = 'rolling';
+  onlineState.showHits = false;
+  syncHostState(bankerAtRoll ? 'noticeRollingBanker' : 'noticeRollingHost');
+
+  setTimeout(function () {
+    if (onlineRole !== 'host' || !onlineState || onlineState.phase !== 'rolling') return;
+    var dice = [randomSymbol().id, randomSymbol().id, randomSymbol().id];
+    var collected = 0; // 莊家收輸注
+    var paidWin = 0;   // 莊家賠贏金（本金由注池退回俾贏家）
+    var outcomes = onlineState.players.map(function (player) {
+      if (bankerAtRoll && player.id === bankerAtRoll) {
+        player.bets = {};
+        return {
+          id: player.id, name: player.name, host: !!player.host, banker: true,
+          staked: 0, returned: 0, net: 0, details: []
+        };
+      }
+      var staked = betsTotal(player.bets);
+      var returned = 0;
+      var details = [];
+      SYMBOLS.forEach(function (sym) {
+        var betAmt = player.bets[sym.id] || 0;
+        if (!betAmt) return;
+        var count = dice.filter(function (id) { return id === sym.id; }).length;
+        var win = betAmt * count;
+        if (count > 0) { returned += betAmt + win; paidWin += win; }
+        else collected += betAmt;
+        details.push({ symbol: sym.id, count: count, bet: betAmt, win: win });
+      });
+      player.balance += returned;
+      player.lastNet = returned - staked;
+      player.bets = {};
+      return {
+        id: player.id, name: player.name, host: !!player.host, banker: false,
+        staked: staked, returned: returned, net: returned - staked, details: details
+      };
+    });
+    var bankerNet = null;
+    if (bankerAtRoll) {
+      bankerNet = collected - paidWin;
+      var bankerNow = findPlayer(onlineState, bankerAtRoll);
+      if (bankerNow) {
+        bankerNow.balance += bankerNet; // 照賠足嗰局；之後破產判斷即刻出局
+        bankerNow.lastNet = bankerNet;
+      }
+      outcomes.forEach(function (o) { if (o.id === bankerAtRoll) o.net = bankerNet; });
+    }
+    // 一破產就即刻輸：結算後籌碼 <= 0 即刻破產出局（莊家賠足嗰局先出局）
+    var bankruptNames = [];
+    onlineState.players.forEach(function (player) {
+      if (!player.bankrupt && player.balance <= 0) {
+        player.bankrupt = true;
+        player.bets = {};
+        bankruptNames.push(player.name);
+        if (onlineState.bankerId === player.id) onlineState.bankerId = null;
+      }
+    });
+    outcomes.forEach(function (o) {
+      var pl = findPlayer(onlineState, o.id);
+      o.bankrupt = !!(pl && pl.bankrupt);
+    });
+    onlineState.dice = dice;
+    onlineState.lastResult = {
+      round: onlineState.round, dice: dice, outcomes: outcomes,
+      bankerId: bankerAtRoll, bankerName: bankerNameAtRoll,
+      bankerNet: bankerNet, collected: collected, paidWin: paidWin,
+      bankruptNames: bankruptNames
+    };
+    onlineState.round += 1;
+    onlineState.phase = 'betting';
+    onlineState.showHits = true;
+    if (bankruptNames.length) {
+      syncHostState(onlineState.bankerId ? 'noticeBankruptBankerStays' : 'noticeBankruptNoBanker',
+        'error', { names: bankruptNames });
+    } else {
+      syncHostState('noticeRoundDone', 'ok');
+    }
+  }, CUP_HOLD_MS);
+}
+
+function removeGuest(playerId) {
+  if (onlineRole !== 'host' || !onlineState) return;
+  var player = findPlayer(onlineState, playerId);
+  delete guestConns[playerId];
+  if (!player) return;
+  onlineState.players = onlineState.players.filter(function (p) { return p.id !== playerId; });
+  if (onlineState.bankerId === playerId) {
+    onlineState.bankerId = null;
+    syncHostState('noticeBankerLeft', 'error', { name: player.name });
+  } else {
+    syncHostState('noticePlayerLeft', '', { name: player.name });
+  }
+}
+
+function setupHostConnection(conn) {
+  var playerId = conn.peer;
+  conn.on('data', function (msg) {
+    if (onlineRole !== 'host' || !onlineState || !msg || typeof msg !== 'object') return;
+    if (msg.type === 'join') {
+      var existing = findPlayer(onlineState, playerId);
+      if (!existing && onlineState.players.length >= 8) {
+        try { conn.send({ type: 'error', fatal: true, key: 'errRoomFull', message: tIn('zh', 'errRoomFull') }); } catch (e) {}
+        setTimeout(function () { try { conn.close(); } catch (e) {} }, 200);
+        return;
+      }
+      guestConns[playerId] = conn;
+      var name = uniquePlayerName(msg.name, playerId);
+      if (existing) {
+        existing.name = name;
+        syncHostState('noticeReconnected', 'ok', { name: name });
+      } else {
+        // 按入房次序派專屬籌碼顏色（用緊嘅顏色唔會重覆，全枱同步）
+        var usedColors = onlineState.players.map(function (pl) { return pl.colorIdx; });
+        var colorIdx = 0;
+        while (usedColors.indexOf(colorIdx) !== -1 && colorIdx < PLAYER_COLORS.length - 1) colorIdx++;
+        onlineState.players.push({
+          id: playerId, name: name, balance: START_BALANCE, bets: {}, host: false, lastNet: null, bankrupt: false,
+          colorIdx: colorIdx
+        });
+        syncHostState('noticeJoined', 'ok', { name: name });
+      }
+    } else if (msg.type === 'bet') {
+      hostPlaceBet(playerId, msg.symbol, msg.chip);
+    } else if (msg.type === 'clear') {
+      hostClearBets(playerId);
+    } else if (msg.type === 'roll') {
+      hostRoll(playerId);
+    } else if (msg.type === 'set-banker') {
+      hostSetBanker(playerId, !!msg.wantBanker);
+    } else if (msg.type === 'leave') {
+      removeGuest(playerId);
+    }
+  });
+  conn.on('close', function () { removeGuest(playerId); });
+  conn.on('error', function () { removeGuest(playerId); });
+}
+
+// ---------- 線上模式：狀態同步與開房／入房 ----------
+function renderOnlineResult(state) {
+  resultOverride = null;
+  var result = state.lastResult;
+  var box = $('result');
+  box.innerHTML = '';
+  if (!result) {
+    var banker0 = onlineBanker(state);
+    var hintKey = (banker0 && banker0.id === myId) ? 'hintBankerYou'
+      : banker0 ? 'hintBankerOther'
+      : onlineRole === 'host' ? 'hintHostNoBanker' : 'hintGuestNoBanker';
+    box.innerHTML = '<span class="muted"></span>';
+    box.firstChild.textContent = t(hintKey);
+    return;
+  }
+
+  var diceNames = result.dice.map(function (id) {
+    var sym = symbolById(id);
+    return sym ? symbolName(sym) : id;
+  }).join(t('joiner'));
+  var head = document.createElement('span');
+  head.textContent = t('roundDice', { round: result.round, dice: diceNames });
+  box.appendChild(head);
+  box.appendChild(document.createElement('hr'));
+
+  var list = document.createElement('div');
+  list.className = 'outcome-list';
+  result.outcomes.forEach(function (o) {
+    var row = document.createElement('div');
+    row.className = 'outcome-row';
+    var who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = o.name + (o.id === myId ? t('suffixYou') : '') +
+      (o.banker ? t('suffixBanker') : '') + (o.bankrupt ? t('suffixBankrupt') : '') +
+      (o.host ? t('suffixHost') : '');
+    var net = document.createElement('span');
+    if (o.banker) {
+      net.className = o.net > 0 ? 'win' : (o.net < 0 ? 'lose' : 'muted');
+      net.textContent = t('bankerNetLine', { net: signedNet(o.net),
+        collected: result.collected || 0, paid: result.paidWin || 0 });
+    } else if (o.staked === 0) {
+      net.className = 'muted';
+      net.textContent = t('noBet');
+    } else if (o.net > 0) {
+      net.className = 'win';
+      net.textContent = t('netWinLine', { net: o.net, ret: o.returned });
+    } else if (o.net < 0) {
+      net.className = 'lose';
+      net.textContent = t('netLoseLine', { net: o.net });
+    } else {
+      net.className = 'muted';
+      net.textContent = t('netZeroLine', { ret: o.returned });
+    }
+    row.appendChild(who);
+    row.appendChild(net);
+    list.appendChild(row);
+  });
+  box.appendChild(list);
+
+  var mine = null;
+  result.outcomes.forEach(function (o) { if (o.id === myId) mine = o; });
+  if (mine && mine.details.length) {
+    var detailText = mine.details.map(function (d) {
+      var sym = symbolById(d.symbol);
+      var name = sym ? symbolName(sym) : d.symbol;
+      return d.count > 0
+        ? t('betDetailWin', { name: name, count: d.count, win: d.win })
+        : t('betDetailLose', { name: name, bet: d.bet });
+    }).join(t('detailJoiner'));
+    var detail = document.createElement('span');
+    detail.className = 'muted';
+    detail.textContent = t('yourBets', { detail: detailText });
+    box.appendChild(detail);
+  }
+  if (result.bankruptNames && result.bankruptNames.length) {
+    var ann = document.createElement('span');
+    ann.className = 'bankrupt-note';
+    ann.textContent = t('bankruptAnnounce', { names: result.bankruptNames });
+    box.appendChild(ann);
+  }
+  var me = ownPlayer();
+  if (me && me.bankrupt) {
+    var mine2 = document.createElement('span');
+    mine2.className = 'bankrupt-note';
+    mine2.textContent = onlineRole === 'host'
+      ? t('bankruptYouHost', { bal: START_BALANCE })
+      : t('bankruptYouGuest');
+    box.appendChild(mine2);
+  }
+}
+
+
+function sanitizeBets(raw) {
+  var clean = {};
+  if (!raw || typeof raw !== 'object') return clean;
+  SYMBOLS.forEach(function (sym) {
+    var value = Math.max(0, Math.floor(safeNumber(raw[sym.id], 0)));
+    if (value > 0) clean[sym.id] = Math.min(value, 1000000);
+  });
+  return clean;
+}
+
+function sanitizeDice(raw) {
+  if (!Array.isArray(raw) || raw.length !== 3) return null;
+  var dice = raw.map(function (id) { return symbolById(id) ? id : null; });
+  return dice.indexOf(null) === -1 ? dice : null;
+}
+
+function sanitizeParams(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  var clean = {};
+  Object.keys(raw).slice(0, 6).forEach(function (k) {
+    if (!/^[a-zA-Z]{1,16}$/.test(k)) return;
+    var v = raw[k];
+    if (Array.isArray(v)) {
+      clean[k] = v.slice(0, 8).map(function (x) { return String(x).slice(0, 24); });
+    } else if (typeof v === 'number' && isFinite(v)) {
+      clean[k] = Math.max(-1000000, Math.min(1000000, Math.floor(v)));
+    } else if (typeof v === 'string') {
+      clean[k] = v.slice(0, 40);
+    }
+  });
+  return clean;
+}
+
+function sanitizeState(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.players)) return null;
+  var usedColorIdx = [];
+  var players = raw.players.slice(0, 8).map(function (p, idx) {
+    p = (p && typeof p === 'object') ? p : {};
+    // 籌碼顏色：跟房主派嘅 colorIdx；缺失／重覆就按次序補返一個未用嘅
+    var colorIdx = Math.floor(safeNumber(p.colorIdx, -1));
+    if (colorIdx < 0 || colorIdx >= PLAYER_COLORS.length || usedColorIdx.indexOf(colorIdx) !== -1) {
+      colorIdx = 0;
+      while (usedColorIdx.indexOf(colorIdx) !== -1 && colorIdx < PLAYER_COLORS.length - 1) colorIdx++;
+      if (usedColorIdx.indexOf(colorIdx) !== -1) colorIdx = idx % PLAYER_COLORS.length;
+    }
+    usedColorIdx.push(colorIdx);
+    return {
+      id: String(p.id || '').slice(0, 80),
+      name: String(p.name || '玩家').slice(0, 24) || '玩家',
+      balance: Math.max(-1000000, Math.min(1000000, Math.floor(safeNumber(p.balance, 0)))),
+      bets: sanitizeBets(p.bets),
+      host: !!p.host,
+      bankrupt: !!p.bankrupt,
+      colorIdx: colorIdx,
+      lastNet: (p.lastNet === null || p.lastNet === undefined)
+        ? null : Math.max(-1000000, Math.min(1000000, Math.floor(safeNumber(p.lastNet, 0))))
+    };
+  }).filter(function (p) { return p.id; });
+  if (!players.length) return null;
+
+  var lastResult = null;
+  if (raw.lastResult && typeof raw.lastResult === 'object') {
+    var dice = sanitizeDice(raw.lastResult.dice);
+    if (dice && Array.isArray(raw.lastResult.outcomes)) {
+      lastResult = {
+        round: Math.max(1, Math.floor(safeNumber(raw.lastResult.round, 1))),
+        dice: dice,
+        outcomes: raw.lastResult.outcomes.slice(0, 8).map(function (o) {
+          o = (o && typeof o === 'object') ? o : {};
+          return {
+            id: String(o.id || '').slice(0, 80),
+            name: String(o.name || '玩家').slice(0, 24) || '玩家',
+            host: !!o.host,
+            banker: !!o.banker,
+            bankrupt: !!o.bankrupt,
+            staked: Math.max(0, Math.floor(safeNumber(o.staked, 0))),
+            returned: Math.max(0, Math.floor(safeNumber(o.returned, 0))),
+            net: Math.floor(safeNumber(o.net, 0)),
+            details: Array.isArray(o.details) ? o.details.slice(0, 6).map(function (d) {
+              d = (d && typeof d === 'object') ? d : {};
+              return {
+                symbol: symbolById(d.symbol) ? d.symbol : '',
+                count: Math.max(0, Math.min(3, Math.floor(safeNumber(d.count, 0)))),
+                bet: Math.max(0, Math.floor(safeNumber(d.bet, 0))),
+                win: Math.max(0, Math.floor(safeNumber(d.win, 0)))
+              };
+            }).filter(function (d) { return d.symbol; }) : []
+          };
+        }),
+        bankerId: raw.lastResult.bankerId ? String(raw.lastResult.bankerId).slice(0, 80) : null,
+        bankerName: String(raw.lastResult.bankerName || '').slice(0, 24),
+        bankerNet: (raw.lastResult.bankerNet === null || raw.lastResult.bankerNet === undefined)
+          ? null : Math.max(-1000000, Math.min(1000000, Math.floor(safeNumber(raw.lastResult.bankerNet, 0)))),
+        collected: Math.max(0, Math.floor(safeNumber(raw.lastResult.collected, 0))),
+        paidWin: Math.max(0, Math.floor(safeNumber(raw.lastResult.paidWin, 0))),
+        bankruptNames: Array.isArray(raw.lastResult.bankruptNames)
+          ? raw.lastResult.bankruptNames.slice(0, 8).map(function (n) { return String(n).slice(0, 24); })
+          : []
+      };
+    }
+  }
+
+  return {
+    phase: raw.phase === 'rolling' ? 'rolling' : 'betting',
+    round: Math.max(1, Math.floor(safeNumber(raw.round, 1))),
+    dice: sanitizeDice(raw.dice),
+    lastResult: lastResult,
+    showHits: !!raw.showHits,
+    bankerId: (raw.bankerId && players.some(function (pl) { return pl.id === String(raw.bankerId); }))
+      ? String(raw.bankerId) : null,
+    notice: (raw.notice && typeof raw.notice === 'object') ? {
+      id: Math.max(0, Math.floor(safeNumber(raw.notice.id, 0))),
+      key: (typeof raw.notice.key === 'string' && STRINGS.zh[raw.notice.key] !== undefined)
+        ? raw.notice.key : '',
+      params: sanitizeParams(raw.notice.params),
+      text: String(raw.notice.text || '').slice(0, 120),
+      kind: raw.notice.kind === 'ok' || raw.notice.kind === 'error' ? raw.notice.kind : ''
+    } : null,
+    players: players
+  };
+}
+
+function applyOnlineState(rawState, forceReveal) {
+  var state = sanitizeState(rawState);
+  if (!state) return;
+  var prevPhase = lastAppliedPhase;
+
+  // 開骰結果到達：先揭盅，揭完先套用結果（派彩／餘額唔會提早曝光）
+  if (!forceReveal && state.phase !== 'rolling' && state.lastResult &&
+      (prevPhase === 'rolling' || pendingOnlineState)) {
+    pendingOnlineState = state;
+    if (!cupRevealing) {
+      cupRevealing = true;
+      finishCupAnimation(state.dice, function () {
+        var pending = pendingOnlineState;
+        pendingOnlineState = null;
+        cupRevealing = false;
+        if (pending) applyOnlineState(pending, true);
+      });
+    }
+    updateModeUI();
+    return;
+  }
+
+  onlineState = state;
+  displayState = state;
+  lastAppliedPhase = state.phase;
+
+  if (state.notice && state.notice.id > lastNoticeId) {
+    lastNoticeId = state.notice.id;
+    if (state.notice.key) setOnlineStatus(state.notice.key, state.notice.kind || '', state.notice.params);
+    else if (state.notice.text) setOnlineStatus(state.notice.text, state.notice.kind || '');
+  }
+
+  if (state.phase === 'rolling') {
+    if (prevPhase !== 'rolling') {
+      clearHits();
+      startCupAnimation();
+      sfxDice();
+      $('result').innerHTML = '<span class="muted">' + t('rollingWaitText') + '</span>';
+    }
+  } else {
+    showDice(state.dice);
+    if (state.showHits && state.dice) markHits(state.dice);
+    else clearHits();
+    if (state.lastResult) {
+      if (prevPhase === 'rolling' || state.lastResult.round !== lastShownRound) {
+        lastShownRound = state.lastResult.round;
+        renderOnlineResult(state);
+        if (prevPhase === 'rolling') {
+          var myOutcome = null;
+          state.lastResult.outcomes.forEach(function (o) { if (o.id === myId) myOutcome = o; });
+          if (myOutcome && myOutcome.banker) {
+            if (myOutcome.net > 0) sfxWin(); else if (myOutcome.net < 0) sfxLose();
+          } else if (myOutcome && myOutcome.staked > 0) {
+            if (myOutcome.returned > 0) sfxWin(); else sfxLose();
+          }
+        }
+      }
+    } else if (!state.dice) {
+      lastShownRound = 0;
+      renderOnlineResult(state);
+    }
+  }
+  updateModeUI();
+}
+
+function peerUnavailableMessage() {
+  return 'statusPeerUnavailable';
+}
+
+function handlePeerError(err, context) {
+  var type = err && err.type ? err.type : '';
+  if (context === 'host' && connecting && type === 'unavailable-id' && createAttempts < 5) {
+    createAttempts++;
+    var oldPeer = peer;
+    peer = null;
+    if (oldPeer) { try { oldPeer.destroy(); } catch (e) {} }
+    attemptCreateRoom();
+    return;
+  }
+  if (connecting) {
+    if (type === 'peer-unavailable') {
+      failOnline('errRoomNotFound');
+    } else if (type === 'browser-incompatible') {
+      failOnline('errBrowserIncompat');
+    } else {
+      failOnline(peerUnavailableMessage());
+    }
+    return;
+  }
+  if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed') {
+    setOnlineStatus('statusServiceInterrupted', 'error');
+  }
+}
+
+function watchPeer(p, context) {
+  p.on('error', function (err) {
+    if (peer === p) handlePeerError(err, context);
+  });
+  p.on('disconnected', function () {
+    if (peer !== p || intentionalLeave) return;
+    if (!connecting) {
+      setOnlineStatus('statusReconnecting', 'error');
+    }
+    try { p.reconnect(); } catch (e) { /* 等待逾時或錯誤事件 */ }
+  });
+}
+
+function startConnectTimer(message) {
+  clearConnectTimer();
+  connectTimer = setTimeout(function () {
+    if (connecting) failOnline(message);
+  }, 15000);
+}
+
+function attemptCreateRoom() {
+  roomCode = generateRoomCode();
+  var p;
+  try {
+    p = new Peer(peerIdFor(roomCode), { debug: 0 });
+  } catch (e) {
+    failOnline(peerUnavailableMessage());
+    return;
+  }
+  peer = p;
+  watchPeer(p, 'host');
+  p.on('open', function () {
+    if (peer !== p) return;
+    clearConnectTimer();
+    connecting = false;
+    pendingAction = '';
+    onlineRole = 'host';
+    myId = 'host';
+    lastNoticeId = 0;
+    noticeCounter = 0;
+    lastShownRound = 0;
+    onlineState = {
+      phase: 'betting', round: 1, dice: null, lastResult: null,
+      showHits: false, notice: null,
+      bankerId: createRole === 'banker' ? 'host' : null,
+      players: [{
+        id: 'host', name: myName, balance: START_BALANCE, bets: {}, host: true, lastNet: null, bankrupt: false,
+        colorIdx: 0
+      }]
+    };
+    displayState = null;
+    lastAppliedPhase = 'betting';
+    showRoomInfo();
+    setOnlineStatus(createRole === 'banker' ? 'statusRoomCreatedBanker' : 'statusRoomCreatedPlayer', 'ok');
+    showDice(null);
+    clearHits();
+    renderOnlineResult(onlineState);
+    updateModeUI();
+  });
+  p.on('connection', function (conn) {
+    if (peer === p) setupHostConnection(conn);
+  });
+}
+
+function createRoom() {
+  if (connecting || onlineRole) return;
+  var name = readName();
+  if (!name) return;
+  if (typeof Peer === 'undefined') {
+    setOnlineStatus(peerUnavailableMessage(), 'error');
+    return;
+  }
+  myName = name;
+  connecting = true;
+  pendingAction = 'create';
+  createAttempts = 0;
+  setOnlineStatus('statusCreating');
+  setConnectingUI();
+  startConnectTimer(peerUnavailableMessage());
+  attemptCreateRoom();
+}
+
+function setupGuestConnection(conn) {
+  var joined = false;
+  conn.on('open', function () {
+    if (hostConn !== conn) return;
+    setOnlineStatus('statusConnectingJoin');
+    conn.send({ type: 'join', name: myName });
+  });
+  conn.on('data', function (msg) {
+    if (hostConn !== conn || !msg || typeof msg !== 'object') return;
+    if (msg.type === 'state') {
+      clearConnectTimer();
+      connecting = false;
+      pendingAction = '';
+      onlineRole = 'guest';
+      if (msg.roomCode) roomCode = msg.roomCode;
+      showRoomInfo();
+      applyOnlineState(msg.state);
+      if (!joined) {
+        joined = true;
+        setOnlineStatus('statusJoined', 'ok', { code: roomCode });
+      }
+    } else if (msg.type === 'error') {
+      var errKey = (typeof msg.key === 'string' && STRINGS.zh[msg.key] !== undefined) ? msg.key : '';
+      if (msg.fatal) {
+        if (errKey) failOnline(errKey, sanitizeParams(msg.params));
+        else failOnline(msg.message || 'errJoinGeneric');
+      } else if (errKey) {
+        setResultOverride({ mainKey: errKey, params: sanitizeParams(msg.params) });
+      } else {
+        $('result').innerHTML = '<span class="lose"></span>';
+        $('result').firstChild.textContent = msg.message || t('errBetFailed');
+      }
+    } else if (msg.type === 'room-closed') {
+      failOnline('errRoomClosed');
+    }
+  });
+  conn.on('close', function () {
+    if (hostConn !== conn || intentionalLeave) return;
+    if (connecting) {
+      failOnline('errJoinFailCode');
+    } else if (onlineRole === 'guest') {
+      failOnline('errConnLostGuest');
+    }
+  });
+  conn.on('error', function () {
+    if (hostConn !== conn || intentionalLeave) return;
+    if (connecting) {
+      failOnline('errJoinFailGeneric');
+    } else {
+      setOnlineStatus('errConnProblem', 'error');
+    }
+  });
+}
+
+function joinRoom() {
+  if (connecting || onlineRole) return;
+  var name = readName();
+  if (!name) return;
+  var code = normalizeRoomCode($('roomCodeInput').value);
+  $('roomCodeInput').value = code;
+  if (!isValidRoomCode(code)) {
+    setOnlineStatus('statusBadCode', 'error');
+    $('roomCodeInput').focus();
+    return;
+  }
+  if (typeof Peer === 'undefined') {
+    setOnlineStatus(peerUnavailableMessage(), 'error');
+    return;
+  }
+  myName = name;
+  roomCode = code;
+  connecting = true;
+  pendingAction = 'join';
+  setOnlineStatus('statusConnectingCode', '', { code: code });
+  setConnectingUI();
+  startConnectTimer('errJoinTimeout');
+
+  var p;
+  try {
+    p = new Peer({ debug: 0 });
+  } catch (e) {
+    failOnline(peerUnavailableMessage());
+    return;
+  }
+  peer = p;
+  watchPeer(p, 'guest');
+  p.on('open', function (id) {
+    if (peer !== p) return;
+    myId = id;
+    hostConn = p.connect(peerIdFor(roomCode), {
+      reliable: true,
+      metadata: { name: myName }
+    });
+    setupGuestConnection(hostConn);
+  });
+}
+
+// ---------- 背景音樂與音效（WebAudio 即時生成，毋須外部檔案）----------
+// 喜慶五聲音階撥弦旋律 + 木魚、輕鼓、柔鑼，低音量循環；音效共用同一開關。
+var musicOn = true;
+var audioCtx = null;
+var masterGain = null;
+var musicGain = null;
+var musicFilter = null;
+var sfxGain = null;
+var noiseBuffer = null;
+var musicTimer = null;
+var nextStepTime = 0;
+var stepIndex = 0;
+var loopCount = 0;
+var MUSIC_VOL = 0.55;
+var STEP_DUR = 60 / 126 / 2; // 126 BPM 八分音符
+// 原創五聲音階旋律（MIDI 音高，0 = 休止），64 步 = 8 小節循環
+var MELODY = [
+  76, 79, 81, 79, 76, 74, 76, 0,  72, 74, 76, 79, 81, 0, 79, 76,
+  74, 76, 79, 76, 74, 72, 74, 0,  69, 72, 74, 76, 74, 0, 0, 0,
+  81, 84, 81, 79, 76, 79, 81, 0,  79, 76, 74, 76, 79, 0, 76, 74,
+  72, 74, 76, 79, 81, 79, 76, 74,  76, 74, 72, 74, 72, 0, 0, 0
+];
+var BASS_ROOTS = [48, 43, 45, 43, 48, 43, 45, 43]; // 每小節低音根音
+
+function midiFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+
+function ensureAudio() {
+  if (!audioCtx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    try { audioCtx = new AC(); } catch (e) { return false; }
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.9;
+    masterGain.connect(audioCtx.destination);
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = MUSIC_VOL;
+    musicGain.connect(masterGain);
+    musicFilter = audioCtx.createBiquadFilter();
+    musicFilter.type = 'lowpass';
+    musicFilter.frequency.value = 3600;
+    musicFilter.connect(musicGain);
+    // 輕微回聲，營造古琴空間感
+    var delay = audioCtx.createDelay(1);
+    delay.delayTime.value = STEP_DUR * 1.5;
+    var feedback = audioCtx.createGain();
+    feedback.gain.value = 0.28;
+    var wet = audioCtx.createGain();
+    wet.gain.value = 0.16;
+    musicFilter.connect(delay);
+    delay.connect(feedback);
+    feedback.connect(delay);
+    delay.connect(wet);
+    wet.connect(musicGain);
+    sfxGain = audioCtx.createGain();
+    sfxGain.gain.value = 0.9;
+    sfxGain.connect(masterGain);
+    noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+    var data = noiseBuffer.getChannelData(0);
+    for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  if (audioCtx.state === 'suspended') {
+    var p = audioCtx.resume();
+    if (p && p.catch) p.catch(function () {});
+  }
+  return true;
+}
+
+// 撥弦音色：基音 + 泛音，快速起音、指數衰減
+function pluck(midi, time, peak, dur, dest) {
+  var freq = midiFreq(midi);
+  var partials = [[1, 1, 'triangle'], [2, 0.35, 'sine'], [3, 0.12, 'sine']];
+  partials.forEach(function (part) {
+    var osc = audioCtx.createOscillator();
+    osc.type = part[2];
+    osc.frequency.value = freq * part[0];
+    var g = audioCtx.createGain();
+    var vol = Math.max(peak * part[1], 0.0002);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(vol, time + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur * (part[0] === 1 ? 1 : 0.55));
+    osc.connect(g);
+    g.connect(dest);
+    osc.start(time);
+    osc.stop(time + dur + 0.05);
+  });
+}
+
+function woodblock(time, peak, dest) {
+  var osc = audioCtx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(1560, time);
+  osc.frequency.exponentialRampToValueAtTime(1180, time + 0.05);
+  var g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, time);
+  g.gain.linearRampToValueAtTime(peak, time + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + 0.08);
+  osc.connect(g);
+  g.connect(dest);
+  osc.start(time);
+  osc.stop(time + 0.1);
+}
+
+function softDrum(time, peak) {
+  var osc = audioCtx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(132, time);
+  osc.frequency.exponentialRampToValueAtTime(56, time + 0.16);
+  var g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, time);
+  g.gain.linearRampToValueAtTime(peak, time + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + 0.28);
+  osc.connect(g);
+  g.connect(musicGain);
+  osc.start(time);
+  osc.stop(time + 0.32);
+}
+
+function softGong(time) {
+  [98, 147.5, 196.7, 261.3, 329.6].forEach(function (freq, i) {
+    var osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    var g = audioCtx.createGain();
+    var peak = 0.05 / (i + 1);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(peak, time + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 3.2);
+    osc.connect(g);
+    g.connect(musicGain);
+    osc.start(time);
+    osc.stop(time + 3.3);
+  });
+}
+
+function scheduleStep(step, time) {
+  var note = MELODY[step];
+  if (note) pluck(note, time, step % 8 === 0 ? 0.24 : 0.2, 1.0, musicFilter);
+  var bar = Math.floor(step / 8);
+  if (step % 8 === 0) pluck(BASS_ROOTS[bar], time, 0.15, 1.6, musicFilter);
+  if (step % 8 === 4) pluck(BASS_ROOTS[bar] + 7, time, 0.1, 1.2, musicFilter);
+  if (step % 2 === 1) woodblock(time, step % 8 === 7 ? 0.055 : 0.035, musicGain);
+  if (step % 8 === 0) softDrum(time, 0.13);
+  if (step % 8 === 4) softDrum(time, 0.07);
+  if (step === 0 && loopCount % 2 === 0) softGong(time);
+}
+
+function musicScheduler() {
+  if (!audioCtx) return;
+  if (nextStepTime < audioCtx.currentTime - 0.25) {
+    nextStepTime = audioCtx.currentTime + 0.05; // 分頁曾被隱藏，避免音符一次爆發
+  }
+  while (nextStepTime < audioCtx.currentTime + 0.28) {
+    scheduleStep(stepIndex, nextStepTime);
+    stepIndex++;
+    if (stepIndex >= MELODY.length) { stepIndex = 0; loopCount++; }
+    nextStepTime += STEP_DUR;
+  }
+}
+
+function startMusic() {
+  if (!musicOn || musicTimer) { if (musicOn) ensureAudio(); return; }
+  if (!ensureAudio()) return;
+  var now = audioCtx.currentTime;
+  musicGain.gain.cancelScheduledValues(now);
+  musicGain.gain.setValueAtTime(musicGain.gain.value, now);
+  musicGain.gain.linearRampToValueAtTime(MUSIC_VOL, now + 0.15);
+  stepIndex = 0;
+  loopCount = 0;
+  nextStepTime = now + 0.06;
+  musicScheduler();
+  musicTimer = setInterval(musicScheduler, 90);
+}
+
+function stopMusic() {
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  if (audioCtx && musicGain) {
+    var now = audioCtx.currentTime;
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setValueAtTime(musicGain.gain.value, now);
+    musicGain.gain.linearRampToValueAtTime(0.0001, now + 0.08);
+  }
+}
+
+function updateMusicBtn() {
+  [$('musicBtn'), $('startMusicBtn')].forEach(function (btn) {
+    if (!btn) return;
+    btn.textContent = t(musicOn ? 'musicOn' : 'musicOff');
+    btn.classList.toggle('off', !musicOn);
+    btn.setAttribute('aria-pressed', musicOn ? 'true' : 'false');
+  });
+}
+
+function sfxReady() {
+  return musicOn && !!audioCtx && !document.hidden;
+}
+
+function sfxTick() {
+  if (!sfxReady()) return;
+  woodblock(audioCtx.currentTime, 0.07, sfxGain);
+}
+
+function sfxDice() {
+  if (!sfxReady()) return;
+  var start = audioCtx.currentTime + CUP_DROP_MS / 1000;
+  // 盅落地一聲悶響
+  var thud = audioCtx.createOscillator();
+  thud.type = 'sine';
+  thud.frequency.setValueAtTime(118, start);
+  thud.frequency.exponentialRampToValueAtTime(54, start + 0.16);
+  var thudGain = audioCtx.createGain();
+  thudGain.gain.setValueAtTime(0.0001, start);
+  thudGain.gain.linearRampToValueAtTime(0.14, start + 0.01);
+  thudGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.2);
+  thud.connect(thudGain);
+  thudGain.connect(sfxGain);
+  thud.start(start);
+  thud.stop(start + 0.24);
+  // 搖盅期間骰子撞盅聲
+  for (var i = 0; i < 15; i++) {
+    var time = start + 0.05 + i * 0.082 + Math.random() * 0.035;
+    var src = audioCtx.createBufferSource();
+    src.buffer = noiseBuffer;
+    src.playbackRate.value = 0.8 + Math.random() * 0.5;
+    var band = audioCtx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 2100 + Math.random() * 900;
+    band.Q.value = 1.1;
+    var g = audioCtx.createGain();
+    var peak = 0.05 + 0.09 * Math.sin(Math.PI * (i + 1) / 16);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(peak, time + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.055);
+    src.connect(band);
+    band.connect(g);
+    g.connect(sfxGain);
+    src.start(time, Math.random() * 0.5);
+    src.stop(time + 0.08);
+  }
+}
+
+function sfxCupLift() {
+  if (!sfxReady()) return;
+  var start = audioCtx.currentTime;
+  var src = audioCtx.createBufferSource();
+  src.buffer = noiseBuffer;
+  var band = audioCtx.createBiquadFilter();
+  band.type = 'bandpass';
+  band.Q.value = 0.9;
+  band.frequency.setValueAtTime(750, start);
+  band.frequency.exponentialRampToValueAtTime(2600, start + 0.32);
+  var g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.linearRampToValueAtTime(0.07, start + 0.07);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + 0.38);
+  src.connect(band);
+  band.connect(g);
+  g.connect(sfxGain);
+  src.start(start, Math.random() * 0.5);
+  src.stop(start + 0.42);
+  woodblock(start + 0.3, 0.05, sfxGain);
+}
+
+function sfxWin() {
+  if (!sfxReady()) return;
+  var start = audioCtx.currentTime;
+  [76, 79, 81, 84].forEach(function (midi, i) {
+    pluck(midi, start + i * 0.09, 0.17, 1.2, sfxGain);
+  });
+}
+
+function sfxLose() {
+  if (!sfxReady()) return;
+  var start = audioCtx.currentTime;
+  pluck(64, start, 0.12, 0.8, sfxGain);
+  pluck(60, start + 0.17, 0.12, 1.0, sfxGain);
+}
+
+function toggleMusic() {
+  musicOn = !musicOn;
+  updateMusicBtn();
+  if (musicOn) startMusic();
+  else stopMusic();
+}
+$('musicBtn').addEventListener('click', toggleMusic);
+$('startMusicBtn').addEventListener('click', toggleMusic);
+
+// 瀏覽器自動播放政策：首次點按／按鍵後才開始（預設開啟）
+function firstGesture(e) {
+  var t = e && e.target;
+  if (t && t.closest && t.closest('#musicBtn, #startMusicBtn')) return;
+  if (musicOn) startMusic();
+}
+document.addEventListener('pointerdown', firstGesture);
+document.addEventListener('keydown', function (e) {
+  if (document.activeElement && (document.activeElement.id === 'musicBtn' || document.activeElement.id === 'startMusicBtn')) return;
+  firstGesture(e);
+});
+document.addEventListener('visibilitychange', function () {
+  if (!audioCtx) return;
+  if (document.hidden) {
+    if (audioCtx.state === 'running') audioCtx.suspend();
+  } else if (musicOn) {
+    ensureAudio();
+  }
+});
+updateMusicBtn();
+
+document.querySelectorAll('.chip').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    chip = parseInt(btn.dataset.chip, 10);
+    document.querySelectorAll('.chip').forEach(function (b) {
+      var on = b === btn;
+      b.classList.toggle('selected', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  });
+});
+
+$('soloAsPlayerBtn').addEventListener('click', function () { setSoloRole('player'); });
+$('soloAsBankerBtn').addEventListener('click', function () { setSoloRole('banker'); });
+$('createAsPlayerBtn').addEventListener('click', function () { createRole = 'player'; updateRoleUI(); });
+$('createAsBankerBtn').addEventListener('click', function () { createRole = 'banker'; updateRoleUI(); });
+$('onlineRoleBtn').addEventListener('click', function () {
+  if (!isOnlineConnected() || currentOnlinePhase() === 'rolling') return;
+  var wantBanker = !isMeOnlineBanker();
+  if (onlineRole === 'host') {
+    hostSetBanker(myId, wantBanker);
+  } else if (hostConn && hostConn.open) {
+    hostConn.send({ type: 'set-banker', wantBanker: wantBanker });
+  } else {
+    setOnlineStatus('errDisconnected', 'error');
+  }
+});
+$('rollBtn').addEventListener('click', doRoll);
+$('clearBtn').addEventListener('click', clearBets);
+$('resetBtn').addEventListener('click', resetGame);
+$('soloTab').addEventListener('click', function () { setMode('solo'); });
+$('onlineTab').addEventListener('click', function () { setMode('online'); });
+$('createRoomBtn').addEventListener('click', createRoom);
+$('joinRoomBtn').addEventListener('click', joinRoom);
+$('leaveRoomBtn').addEventListener('click', function () { leaveRoom(true); });
+$('copyInviteBtn').addEventListener('click', copyInviteLink);
+$('nameInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (normalizeRoomCode($('roomCodeInput').value)) joinRoom();
+    else createRoom();
+  }
+});
+$('roomCodeInput').addEventListener('input', function () {
+  this.value = normalizeRoomCode(this.value);
+});
+$('roomCodeInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { e.preventDefault(); joinRoom(); }
+});
+window.addEventListener('beforeunload', function () {
+  try {
+    if (onlineRole === 'host') {
+      Object.keys(guestConns).forEach(function (id) {
+        var conn = guestConns[id];
+        if (conn && conn.open) conn.send({ type: 'room-closed' });
+      });
+    } else if (hostConn && hostConn.open) {
+      hostConn.send({ type: 'leave' });
+    }
+  } catch (e) { /* 頁面正在關閉 */ }
+});
+
+// ---------- 開始頁面 ----------
+function buildStartSymbols() {
+  document.querySelectorAll('[data-start-symbol]').forEach(function (el) {
+    var id = el.getAttribute('data-start-symbol');
+    if (SVG[id]) el.innerHTML = SVG[id];
+  });
+}
+
+function showStartPage() {
+  if (onlineRole || connecting) leaveRoom(false);
+  $('gameScreen').hidden = true;
+  $('startPage').hidden = false;
+  window.scrollTo(0, 0);
+}
+
+function enterGame(nextMode, focusName) {
+  $('startPage').hidden = true;
+  $('gameScreen').hidden = false;
+  setMode(nextMode);
+  window.scrollTo(0, 0);
+  if (focusName && !$('nameInput').value.trim()) $('nameInput').focus();
+}
+
+function openRules() {
+  $('rulesOverlay').hidden = false;
+  var card = $('rulesOverlay').querySelector('.rules-card');
+  if (card) card.scrollTop = 0;
+  try { $('rulesCloseBtn').focus({ preventScroll: true }); }
+  catch (e) { $('rulesCloseBtn').focus(); }
+  if (card) card.scrollTop = 0;
+}
+function closeRules() {
+  $('rulesOverlay').hidden = true;
+  $('startRulesBtn').focus();
+}
+
+buildBoard();
+buildStartSymbols();
+document.querySelectorAll('.lang-toggle button').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    applyLanguage(btn.getAttribute('data-lang'));
+  });
+});
+applyLanguage(storedLang());
+
+$('startSoloBtn').addEventListener('click', function () { enterGame('solo', false); });
+$('startOnlineBtn').addEventListener('click', function () { enterGame('online', false); });
+$('startJoinBtn').addEventListener('click', function () { enterGame('online', true); });
+$('homeBtn').addEventListener('click', showStartPage);
+$('startRulesBtn').addEventListener('click', openRules);
+$('rulesCloseBtn').addEventListener('click', closeRules);
+$('rulesOverlay').addEventListener('click', function (e) {
+  if (e.target === this) closeRules();
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !$('rulesOverlay').hidden) closeRules();
+});
+
+(function initFromInviteLink() {
+  try {
+    invitedCode = normalizeRoomCode(new URLSearchParams(window.location.search).get('room'));
+  } catch (e) { invitedCode = ''; }
+  if (!isValidRoomCode(invitedCode)) { invitedCode = ''; return; }
+  $('roomCodeInput').value = invitedCode;
+  $('startInviteCode').textContent = invitedCode;
+  updateStartJoinLabel();
+  $('startInvite').hidden = false;
+  setOnlineStatus('statusInviteFilled', 'ok', { code: invitedCode });
+})();
+</script>
+</body>
+</html>
