@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>魚蝦蟹</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Microsoft JhengHei", "PingFang HK", "PingFang TC", sans-serif;
+    background: #e7e1d5;
+    background-image: radial-gradient(ellipse at 50% 30%, #f2ede2 0%, #e7e1d5 60%, #d9d0bf 100%);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 12px 10px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    color: #222;
+  }
+  .mat {
+    background: #fff;
+    background-image:
+      linear-gradient(90deg, transparent 24.8%, rgba(0,0,0,.035) 25%, transparent 25.2%, transparent 74.8%, rgba(0,0,0,.03) 75%, transparent 75.2%),
+      repeating-linear-gradient(0deg, rgba(0,0,0,.006) 0 1px, transparent 1px 3px);
+    border: 1px solid #ddd6c8;
+    border-radius: 2px;
+    padding: 12px;
+    max-width: 640px;
+    width: 100%;
+    box-shadow: 0 10px 28px rgba(80,64,32,.22), 0 2px 6px rgba(80,64,32,.14);
+    position: relative;
+  }
+  .mat::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,.025), transparent 18%, transparent 82%, rgba(0,0,0,.03));
+    pointer-events: none;
+  }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 2px 6px 8px;
+    font-size: .85rem;
+    color: #888;
+    position: relative;
+  }
+  .topbar strong { color: #c62828; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  .topbar .hint { color: #a89a7c; font-size: .75rem; letter-spacing: 1px; }
+  @media (max-width: 420px) { .topbar .hint { display: none; } }
+
+  .dice-area {
+    display: flex; justify-content: center; gap: clamp(8px, 3vw, 14px);
+    margin: 2px 0 10px;
+    min-height: clamp(64px, 20vw, 84px);
+    align-items: center;
+    position: relative;
+  }
+  .die {
+    width: clamp(64px, 20vw, 82px); height: clamp(64px, 20vw, 82px);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    background: #fff;
+    border: 1px solid #d8cfc0;
+    box-shadow: 0 2px 0 #d8cfc0, 0 5px 10px rgba(80,64,32,.12);
+    user-select: none;
+    position: relative;
+    font-size: 1.4rem; color: #c9bfa8;
+  }
+  .die::after {
+    content: "";
+    position: absolute; inset: 3px;
+    border: 1px solid rgba(0,0,0,.04);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .die.rolling { animation: shake .1s infinite; }
+  @keyframes shake {
+    0% { transform: rotate(-6deg) translateY(0); }
+    50% { transform: rotate(6deg) translateY(-5px); }
+    100% { transform: rotate(-6deg) translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .die.rolling { animation: none; }
+    .cell, .controls button, .chip { transition: none; }
+  }
+  .die svg { width: 66%; height: 66%; position: relative; z-index: 1; }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 1px;
+    border: none;
+    background: rgba(198,40,40,.55);
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .cell {
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .15s, box-shadow .15s;
+    min-height: clamp(104px, 30vw, 134px);
+    min-width: 0;
+    position: relative;
+    background: #fff;
+    font: inherit;
+    padding: 4px 2px 17px;
+  }
+  .cell:hover { background: #fffaf4; }
+  .cell:active { background: #fff1e2; }
+  .cell:focus-visible { outline: 2px solid #c62828; outline-offset: -2px; z-index: 1; }
+  .cell.active {
+    background: #fff0f0;
+    box-shadow: inset 0 0 0 2px #c62828;
+  }
+  .cell.hit { background: #eef7ee; box-shadow: inset 0 0 0 2px #2e7d32; }
+  .cell svg { width: clamp(58px, 17vw, 80px); height: clamp(58px, 17vw, 80px); pointer-events: none; }
+  .cell .amt {
+    position: absolute;
+    bottom: 4px; left: 0; right: 0;
+    text-align: center;
+    font-size: .7rem;
+    color: #c62828;
+    font-weight: bold;
+    min-height: 12px;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .cell .name { display: none; }
+
+  .center-title {
+    grid-column: 2 / span 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    padding: 4px;
+    background: #fff;
+    font-family: "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", "PingFang HK", serif;
+    font-size: clamp(1.5rem, 6.8vw, 2.15rem);
+    font-weight: 900;
+    letter-spacing: .12em;
+    line-height: 1.28;
+    text-align: center;
+    user-select: none;
+  }
+  .center-title .center-line {
+    direction: rtl;
+    unicode-bidi: bidi-override;
+    background: linear-gradient(180deg, #e53935 0%, #f57c00 55%, #c62828 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    filter: drop-shadow(1px 1px 0 rgba(198,40,40,.15));
+  }
+  .tl { grid-column: 1; grid-row: 1; }
+  .tr { grid-column: 4; grid-row: 1; }
+  .b1 { grid-column: 1; grid-row: 2; }
+  .b2 { grid-column: 2; grid-row: 2; }
+  .b3 { grid-column: 3; grid-row: 2; }
+  .b4 { grid-column: 4; grid-row: 2; }
+
+  .chips {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 8px; position: relative;
+  }
+  .chips .label { font-size: .82rem; color: #888; letter-spacing: 1px; flex: none; }
+  .chip {
+    flex: 1;
+    min-height: 40px;
+    border: 1.5px dashed #c9bfa8;
+    border-radius: 999px;
+    background: #fff;
+    color: #8a7a55;
+    font: inherit; font-weight: bold; font-size: .95rem;
+    cursor: pointer;
+    transition: .15s;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip:hover { background: #fff8ec; }
+  .chip.selected {
+    background: #c62828; border: 1.5px solid #c62828; color: #fff;
+    box-shadow: 0 2px 0 #8e1c1c;
+  }
+  .chip:focus-visible { outline: 2px solid #c62828; outline-offset: 2px; }
+
+  .controls { display: flex; gap: 8px; position: relative; }
+  .controls button {
+    padding: 12px 8px;
+    min-height: 48px;
+    border: none;
+    border-radius: 4px;
+    font-size: .95rem;
+    font-weight: bold;
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: .15s;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .roll-btn {
+    flex: 2;
+    background: #c62828; color: #fff;
+    box-shadow: 0 2px 0 #8e1c1c;
+    font-size: 1.05rem;
+  }
+  .roll-btn:hover:not(:disabled) { background: #e03535; }
+  .roll-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 #8e1c1c; }
+  .roll-btn:disabled { background: #aaa; box-shadow: 0 2px 0 #777; cursor: not-allowed; }
+  .clear-btn, .reset-btn {
+    flex: 1;
+    background: #eee7d6; color: #666;
+    box-shadow: 0 2px 0 #cfc6b0;
+  }
+  .clear-btn:hover, .reset-btn:hover { background: #f5efe0; }
+  .clear-btn:active, .reset-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #cfc6b0; }
+  @media (max-width: 420px) {
+    .controls button { letter-spacing: 1px; font-size: .85rem; padding: 12px 4px; }
+    .roll-btn { font-size: 1rem; }
+  }
+
+  .result {
+    text-align: center;
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background: #fff;
+    border: 1px solid #e2d9c4;
+    min-height: 44px;
+    display: flex; flex-direction: column; justify-content: center;
+    font-size: .85rem;
+    line-height: 1.5;
+    color: #333;
+    position: relative;
+  }
+  .result hr { border: none; border-top: 1px solid #e2d9c4; margin: 5px 0; width: 100%; }
+  .win { color: #2e7d32; font-weight: bold; }
+  .lose { color: #c62828; }
+  .muted { color: #999; }
+  [hidden] { display: none !important; }
+
+  .mode-tabs {
+    display: flex; gap: 0; position: relative;
+    margin: 2px 0 10px;
+    border: 1.5px solid #c62828; border-radius: 4px; overflow: hidden;
+    background: #fff;
+  }
+  .mode-tabs button {
+    flex: 1; min-height: 44px; border: none; background: transparent;
+    font: inherit; font-weight: bold; font-size: .95rem; letter-spacing: 2px;
+    color: #8a7a55; cursor: pointer; transition: .15s;
+  }
+  .mode-tabs button + button { border-left: 1px dashed #d8cbb0; }
+  .mode-tabs button.selected { background: #c62828; color: #fff; }
+  .mode-tabs button:focus-visible { outline: 2px solid #8e1c1c; outline-offset: -2px; }
+
+  .online-panel {
+    position: relative;
+    border: 1px solid #e2d9c4; border-radius: 4px;
+    background: #fff;
+    padding: 12px; margin-bottom: 10px;
+  }
+  .online-status {
+    font-size: .85rem; line-height: 1.5; color: #666;
+    margin-bottom: 10px; min-height: 1.5em;
+  }
+  .online-status.ok { color: #2e7d32; }
+  .online-status.error { color: #c62828; font-weight: bold; }
+  .online-status:last-child { margin-bottom: 0; }
+  .field label {
+    display: block; font-size: .8rem; color: #888; letter-spacing: 1px; margin-bottom: 5px;
+  }
+  .field input, .invite-row input {
+    width: 100%; min-height: 46px; padding: 10px 12px;
+    border: 1.5px dashed #c9bfa8; border-radius: 4px;
+    background: #fdfcf8; color: #222;
+    font: inherit; font-size: 16px;
+  }
+  .field input:focus, .invite-row input:focus { outline: 2px solid #c62828; outline-offset: 1px; border-style: solid; }
+  #roomCodeInput { text-transform: uppercase; letter-spacing: 4px; font-weight: bold; text-align: center; }
+  .online-btn {
+    min-height: 46px; padding: 10px 16px; border: none; border-radius: 4px;
+    font: inherit; font-weight: bold; font-size: .95rem; letter-spacing: 2px;
+    cursor: pointer; transition: .15s; white-space: nowrap;
+  }
+  .online-btn.primary { background: #c62828; color: #fff; box-shadow: 0 2px 0 #8e1c1c; }
+  .online-btn.primary:hover:not(:disabled) { background: #e03535; }
+  .online-btn.secondary { background: #eee7d6; color: #666; box-shadow: 0 2px 0 #cfc6b0; }
+  .online-btn.secondary:hover:not(:disabled) { background: #f5efe0; }
+  .online-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 #8e1c1c; }
+  .online-btn:disabled { background: #aaa; color: #fff; box-shadow: 0 2px 0 #777; cursor: not-allowed; }
+  .online-btn:focus-visible { outline: 2px solid #c62828; outline-offset: 2px; }
+  .create-row { display: flex; gap: 8px; align-items: end; margin-bottom: 4px; }
+  .create-row .field { flex: 1; min-width: 0; }
+  .join-row { display: flex; gap: 8px; align-items: end; }
+  .join-row .field { flex: 1; min-width: 0; }
+  .or-divider {
+    display: flex; align-items: center; gap: 10px;
+    color: #a89a7c; font-size: .8rem; letter-spacing: 2px; margin: 12px 0;
+  }
+  .or-divider::before, .or-divider::after {
+    content: ""; flex: 1; border-top: 1px dashed #d8cbb0;
+  }
+  .online-note { font-size: .78rem; color: #a89a7c; line-height: 1.6; margin-top: 10px; }
+
+  .room-head {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .room-head .room-label { font-size: .82rem; color: #888; letter-spacing: 1px; }
+  .room-code {
+    font-size: 1.5rem; font-weight: 900; letter-spacing: 5px; color: #c62828;
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .room-head .spacer { flex: 1; }
+  .invite-row { display: flex; gap: 8px; }
+  .invite-row input { flex: 1; min-width: 0; font-size: .85rem; color: #666; }
+  @media (max-width: 420px) {
+    .create-row, .join-row { flex-direction: column; align-items: stretch; }
+    .invite-row { flex-direction: column; }
+    .invite-row input { font-size: 16px; }
+  }
+
+  .players-panel { position: relative; margin-bottom: 10px; }
+  .players-title { font-size: .82rem; color: #888; letter-spacing: 1px; margin: 0 2px 6px; }
+  .players-list {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 6px;
+  }
+  .player-card {
+    border: 1px dashed #d8cbb0; border-radius: 4px; background: #fff;
+    padding: 7px 9px; min-width: 0;
+  }
+  .player-card.me { border: 1.5px solid #c62828; background: #fff8ec; }
+  .player-name {
+    font-weight: bold; font-size: .9rem; color: #333;
+    display: flex; align-items: center; gap: 5px; min-width: 0;
+  }
+  .player-name .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge {
+    flex: none; font-size: .65rem; font-weight: bold; letter-spacing: 1px;
+    padding: 1px 5px; border-radius: 999px;
+    background: #c62828; color: #fff;
+  }
+  .badge.you { background: #eee7d6; color: #8a7a55; }
+  .player-stats { font-size: .76rem; color: #888; margin-top: 3px; font-variant-numeric: tabular-nums; line-height: 1.5; }
+  .player-stats strong { color: #c62828; }
+
+  .cell.others { box-shadow: inset 0 0 0 2px #d8cbb0; }
+  .cell.active.others { box-shadow: inset 0 0 0 2px #c62828; }
+  .cell .amt .all { color: #8a7a55; font-weight: normal; }
+  .controls button:disabled { cursor: not-allowed; opacity: .65; }
+  .clear-btn:disabled, .reset-btn:disabled { background: #ddd6c4; }
+  .result .outcome-list { text-align: left; margin: 2px auto 0; max-width: 420px; }
+  .result .outcome-row {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 2px 0; font-variant-numeric: tabular-nums;
+  }
+  .result .outcome-row .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main class="mat" aria-label="魚蝦蟹遊戲">
+  <div class="mode-tabs" role="group" aria-label="選擇玩法">
+    <button type="button" id="soloTab" class="selected" aria-pressed="true">單人玩</button>
+    <button type="button" id="onlineTab" aria-pressed="false">同朋友玩</button>
+  </div>
+
+  <section class="online-panel" id="onlinePanel" hidden aria-label="線上房間">
+    <p class="online-status" id="onlineStatus" role="status" aria-live="polite"></p>
+
+    <div id="onlineSetup">
+      <div class="create-row">
+        <div class="field">
+          <label for="nameInput">你的名字</label>
+          <input type="text" id="nameInput" maxlength="12" placeholder="例如：阿明" autocomplete="nickname">
+        </div>
+        <button type="button" class="online-btn primary" id="createRoomBtn">建立房間</button>
+      </div>
+
+      <div class="or-divider">或加入朋友的房間</div>
+
+      <div class="join-row">
+        <div class="field">
+          <label for="roomCodeInput">房間碼</label>
+          <input type="text" id="roomCodeInput" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        </div>
+        <button type="button" class="online-btn primary" id="joinRoomBtn">加入房間</button>
+      </div>
+
+      <p class="online-note">不用帳戶。每位玩家開始有 1000 籌碼，由房主按「搖骰」為全枱開骰。房主需保持此頁開啟，關閉頁面房間便會結束。</p>
+    </div>
+
+    <div id="roomInfo" hidden>
+      <div class="room-head">
+        <span class="room-label">房間碼</span>
+        <span class="room-code" id="roomCodeText"></span>
+        <span class="spacer"></span>
+        <button type="button" class="online-btn secondary" id="leaveRoomBtn">離開房間</button>
+      </div>
+      <div class="invite-row">
+        <input type="text" id="inviteLink" readonly aria-label="邀請連結">
+        <button type="button" class="online-btn primary" id="copyInviteBtn">複製邀請連結</button>
+      </div>
+      <p class="online-note">將房間碼或邀請連結傳給朋友，他們在另一部裝置開啟便可加入同一枱。</p>
+    </div>
+  </section>
+
+  <div id="gameArea">
+  <div class="topbar">
+    <span>籌碼：<strong id="balance">1000</strong></span>
+    <span class="hint">中一賠一 · 中二賠二 · 中三賠三</span>
+    <span>下注：<strong id="totalBet">0</strong></span>
+  </div>
+
+  <section class="players-panel" id="playersPanel" hidden aria-label="玩家名單">
+    <p class="players-title" id="playersTitle">玩家</p>
+    <div class="players-list" id="playersList"></div>
+  </section>
+
+  <div class="dice-area" id="diceArea" aria-live="off">
+    <div class="die">—</div>
+    <div class="die">—</div>
+    <div class="die">—</div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="chips" role="group" aria-label="選擇籌碼">
+    <span class="label">籌碼</span>
+    <button type="button" class="chip selected" data-chip="10" aria-pressed="true">10</button>
+    <button type="button" class="chip" data-chip="50" aria-pressed="false">50</button>
+    <button type="button" class="chip" data-chip="100" aria-pressed="false">100</button>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="clear-btn" id="clearBtn">清空</button>
+    <button type="button" class="roll-btn" id="rollBtn">搖 骰</button>
+    <button type="button" class="reset-btn" id="resetBtn">重新開始</button>
+  </div>
+
+  <div class="result" id="result" aria-live="polite"><span class="muted">點圖案下注，再按「搖骰」</span></div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+// 木刻填色圖案：葫蘆、金錢、蟹、魚、雞、蝦（仿傳統紙枱）
+var SVG = {
+  gourd: '<svg viewBox="0 0 100 100" aria-hidden="true">'
+    + '<g stroke="#3d2470" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M58 16 C68 8 82 6 92 12 C84 15 80 20 82 27 C74 24 66 24 58 27 Z" fill="#6a4fa3"/>'
+    + '<path d="M60 22 C72 16 84 16 90 20 M62 27 C72 24 80 25 86 29" fill="none" stroke="#fff" stroke-width="1.6"/>'
+    + '<path d="M84 24 C88 30 88 36 84 41 M78 25 C81 31 80 37 76 41" fill="none" stroke="#4b2e83" stroke-width="1.8"/>'
+    + '<g transform="rotate(-26 48 54)">'
+    + '<path d="M50 10 C40 10 33 19 36 29 C25 35 19 47 23 61 C27 76 38 86 50 86 C62 86 73 76 77 61 C81 47 75 35 64 29 C67 19 60 10 50 10 Z" fill="#5b3a9e"/>'
+    + '<path d="M36 29 C44 34 56 34 64 29 L66 37 C56 42 44 42 34 37 Z" fill="#3d2470"/>'
+    + '<path d="M35 33 C44 38 56 38 65 33" fill="none" stroke="#fff" stroke-width="2"/>'
+    + '<path d="M28 52 C34 68 44 78 56 82 C42 82 30 70 28 52 Z" fill="#3d2470" opacity=".55" stroke="none"/>'
+    + '<path d="M34 46 C38 58 44 68 52 74 M30 58 C35 68 42 75 50 79 M64 44 C68 54 67 65 62 74" fill="none" stroke="#fff" stroke-width="1.7" opacity=".9"/>'
+    + '<path d="M42 16 C46 13 54 13 58 16 M40 22 C46 19 54 19 60 22" fill="none" stroke="#fff" stroke-width="1.6"/>'
+    + '<path d="M50 10 C50 5 54 2 59 3" fill="none" stroke="#3d2470" stroke-width="2.4"/>'
+    + '</g></g></svg>',
+
+  coin: '<svg viewBox="0 0 100 100" aria-hidden="true">'
+    + '<g stroke="#3d2470" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
+    + '<circle cx="50" cy="50" r="37" fill="#f4f0ff"/>'
+    + '<circle cx="50" cy="50" r="31" fill="none" stroke-width="1.5"/>'
+    + '<path d="M50 19 C62 28 72 38 81 50 C72 62 62 72 50 81 C38 72 28 62 19 50 C28 38 38 28 50 19 Z" fill="#6a4fa3"/>'
+    + '<path d="M50 19 C56 33 56 43 50 50 C44 43 44 33 50 19 Z" fill="#fff"/>'
+    + '<path d="M81 50 C67 56 57 56 50 50 C57 44 67 44 81 50 Z" fill="#fff"/>'
+    + '<path d="M50 81 C44 67 44 57 50 50 C56 57 56 67 50 81 Z" fill="#fff"/>'
+    + '<path d="M19 50 C33 44 43 44 50 50 C43 56 33 56 19 50 Z" fill="#fff"/>'
+    + '<path d="M50 40 L60 50 L50 60 L40 50 Z" fill="#4b2e83"/>'
+    + '<path d="M50 45 L55 50 L50 55 L45 50 Z" fill="#fff" stroke="none"/>'
+    + '<path d="M76 20 C82 12 90 10 95 14 C90 17 88 21 89 26 C84 23 80 22 76 24 Z" fill="#5b3a9e"/>'
+    + '<path d="M24 80 C18 88 10 90 5 86 C10 83 12 79 11 74 C16 77 20 78 24 76 Z" fill="#5b3a9e"/>'
+    + '<path d="M79 20 C84 16 89 15 93 16 M21 80 C16 84 11 85 7 84" fill="none" stroke="#fff" stroke-width="1.5"/>'
+    + '</g></svg>',
+
+  crab: '<svg viewBox="0 0 100 100" aria-hidden="true">'
+    + '<g stroke="#1b5e20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M28 44 C14 40 6 48 8 58 L20 56 L12 66 C20 70 28 64 30 54 Z" fill="#2e7d32"/>'
+    + '<path d="M72 44 C86 40 94 48 92 58 L80 56 L88 66 C80 70 72 64 70 54 Z" fill="#2e7d32"/>'
+    + '<path d="M30 58 C18 60 10 68 9 78 L22 72 L18 84 C27 82 32 72 32 62 Z" fill="#43a047"/>'
+    + '<path d="M70 58 C82 60 90 68 91 78 L78 72 L82 84 C73 82 68 72 68 62 Z" fill="#43a047"/>'
+    + '<path d="M35 44 C20 42 9 31 12 17 C18 24 25 27 32 25 C27 31 28 38 35 42 Z" fill="#2e7d32"/>'
+    + '<path d="M65 44 C80 42 91 31 88 17 C82 24 75 27 68 25 C73 31 72 38 65 42 Z" fill="#2e7d32"/>'
+    + '<path d="M16 31 C21 33 25 38 26 44 M84 31 C79 33 75 38 74 44" fill="none" stroke="#fff" stroke-width="1.8"/>'
+    + '<path d="M50 34 C66 34 76 44 74 58 C72 72 62 80 50 80 C38 80 28 72 26 58 C24 44 34 34 50 34 Z" fill="#43a047"/>'
+    + '<path d="M32 46 C40 40 60 40 68 46 C62 52 38 52 32 46 Z" fill="#1b5e20" opacity=".45" stroke="none"/>'
+    + '<path d="M34 58 C42 54 58 54 66 58 M38 68 C45 65 55 65 62 68 M50 42 L50 76 M38 44 C42 54 42 66 38 74 M62 44 C58 54 58 66 62 74" fill="none" stroke="#fff" stroke-width="1.7"/>'
+    + '<circle cx="41" cy="50" r="2.4" fill="#fff" stroke="none"/><circle cx="59" cy="50" r="2.4" fill="#fff" stroke="none"/>'
+    + '<circle cx="41" cy="50" r="1.2" fill="#1b5e20" stroke="none"/><circle cx="59" cy="50" r="1.2" fill="#1b5e20" stroke="none"/>'
+    + '<path d="M43 62 Q50 67 57 62" fill="none" stroke="#fff" stroke-width="2"/>'
+    + '<path d="M42 35 L36 24 M58 35 L64 24" fill="none" stroke-width="2.4"/>'
+    + '<circle cx="35" cy="22" r="3" fill="#2e7d32"/><circle cx="65" cy="22" r="3" fill="#2e7d32"/>'
+    + '</g></svg>',
+
+  fish: '<svg viewBox="0 0 100 100" aria-hidden="true">'
+    + '<g stroke="#8e1414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M62 24 L82 6 L80 24 L92 14 L84 34 C76 30 68 27 62 24 Z" fill="#e53935"/>'
+    + '<path d="M44 30 C36 18 38 8 46 4 C48 14 52 22 58 28 Z" fill="#c62828"/>'
+    + '<path d="M34 88 C22 76 24 54 38 38 C48 27 60 21 70 24 C78 36 76 54 64 68 C54 80 42 90 34 88 Z" fill="#e53935"/>'
+    + '<path d="M38 38 C30 52 30 68 38 82 C28 70 27 52 38 38 Z" fill="#8e1414" opacity=".4" stroke="none"/>'
+    + '<path d="M40 44 Q48 50 56 44 M36 56 Q46 63 58 56 M38 68 Q47 74 57 68 M46 34 Q54 39 62 34" fill="none" stroke="#fff" stroke-width="1.8"/>'
+    + '<path d="M48 40 Q43 52 48 64 M58 36 Q53 50 58 62 M66 34 Q62 46 64 56" fill="none" stroke="#fff" stroke-width="1.5" opacity=".85"/>'
+    + '<path d="M52 58 C60 54 68 56 72 62 C64 66 56 65 52 58 Z" fill="#c62828"/>'
+    + '<path d="M56 60 L68 61 M57 63 L66 64" fill="none" stroke="#fff" stroke-width="1.4"/>'
+    + '<circle cx="40" cy="76" r="3.2" fill="#fff" stroke="none"/><circle cx="40" cy="76" r="1.6" fill="#8e1414" stroke="none"/>'
+    + '<path d="M30 84 Q36 88 43 86 M32 88 C28 92 24 94 20 93 M38 90 C36 95 32 97 28 97" fill="none" stroke-width="2"/>'
+    + '<path d="M44 30 L40 18 M50 26 L48 14 M57 24 L58 12" fill="none" stroke="#fff" stroke-width="1.5"/>'
+    + '</g></svg>',
+
+  chicken: '<svg viewBox="0 0 100 100" aria-hidden="true">'
+    + '<g stroke="#8e1414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M62 48 C58 30 64 14 76 6 C78 22 76 38 70 50 Z" fill="#c62828"/>'
+    + '<path d="M68 50 C70 32 80 18 92 14 C90 30 84 44 76 54 Z" fill="#e53935"/>'
+    + '<path d="M58 52 C50 36 52 20 62 10 C66 24 66 40 64 52 Z" fill="#e53935"/>'
+    + '<path d="M66 44 C66 30 70 18 76 10 M72 46 C76 34 82 24 89 18 M60 46 C57 34 58 22 62 14" fill="none" stroke="#fff" stroke-width="1.6"/>'
+    + '<path d="M38 44 C50 36 68 40 74 54 C79 67 70 79 55 81 C41 83 30 74 31 61 C32 53 34 47 38 44 Z" fill="#e53935"/>'
+    + '<path d="M40 52 C50 46 64 49 69 58 C62 66 48 67 41 61 Z" fill="#c62828"/>'
+    + '<path d="M44 55 Q52 51 60 54 M43 61 Q52 58 62 60 M48 48 Q56 45 64 48" fill="none" stroke="#fff" stroke-width="1.7"/>'
+    + '<path d="M38 46 C32 40 30 30 36 24 C43 18 53 21 55 30 C57 39 50 47 42 48 Z" fill="#e53935"/>'
+    + '<path d="M36 25 C30 20 31 12 37 12 C40 12 41 16 40 19 C42 13 49 12 50 17 C51 21 48 24 45 24" fill="#c62828"/>'
+    + '<path d="M34 31 L20 35 L33 41 Z" fill="#f57c00"/>'
+    + '<path d="M38 42 C34 47 35 53 40 55 C44 51 44 45 41 41 Z" fill="#c62828"/>'
+    + '<circle cx="43" cy="32" r="3" fill="#fff" stroke="none"/><circle cx="43" cy="32" r="1.5" fill="#8e1414" stroke="none"/>'
+    + '<path d="M37 38 Q43 42 49 39 M39 44 Q45 47 50 44" fill="none" stroke="#fff" stroke-width="1.6"/>'
+    + '<path d="M46 80 L44 92 M60 80 L62 92" fill="none" stroke-width="2.6"/>'
+    + '<path d="M44 92 L36 96 M44 92 L43 97 M44 92 L51 96 M62 92 L55 96 M62 92 L63 97 M62 92 L70 95" fill="none" stroke-width="2"/>'
+    + '</g></svg>',
+
+  shrimp: '<svg viewBox="0 0 100 100" aria-hidden="true">'
+    + '<g stroke="#1b5e20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M56 40 C44 28 38 14 42 4 C52 12 58 24 59 38 Z" fill="#a5d6a7"/>'
+    + '<path d="M59 39 C58 23 64 9 74 3 C78 17 74 31 64 41 Z" fill="#81c784"/>'
+    + '<path d="M62 41 C70 27 82 18 93 18 C90 32 80 42 66 45 Z" fill="#a5d6a7"/>'
+    + '<path d="M54 42 C40 36 28 26 25 15 C38 17 49 27 56 39 Z" fill="#c8e6c9"/>'
+    + '<path d="M57 38 C50 27 46 16 46 7 M61 38 C62 25 67 13 73 6 M63 41 C72 31 81 24 90 21 M55 40 C45 34 36 26 29 18" fill="none" stroke="#2e7d32" stroke-width="1.6"/>'
+    + '<path d="M58 42 C70 52 72 66 62 78 C52 89 36 91 27 82" fill="none" stroke="#1b5e20" stroke-width="15"/>'
+    + '<path d="M58 42 C70 52 72 66 62 78 C52 89 36 91 27 82" fill="none" stroke="#43a047" stroke-width="11"/>'
+    + '<path d="M63 48 L55 54 M68 58 L59 62 M67 69 L58 70 M60 79 L53 75 M49 85 L45 78 M38 86 L36 79" fill="none" stroke="#fff" stroke-width="2"/>'
+    + '<path d="M27 82 C20 80 15 74 17 67 C24 66 30 71 31 78 Z" fill="#2e7d32"/>'
+    + '<circle cx="24" cy="74" r="2.6" fill="#fff" stroke="none"/><circle cx="24" cy="74" r="1.3" fill="#1b5e20" stroke="none"/>'
+    + '<path d="M20 68 C12 62 6 62 2 66 M22 65 C16 56 9 52 3 53" fill="none" stroke-width="2"/>'
+    + '<path d="M34 88 L30 96 M44 89 L42 97 M54 85 L55 94" fill="none" stroke-width="2"/>'
+    + '</g></svg>'
+};
+
+var SYMBOLS = [
+  { id: 'gourd',   svg: SVG.gourd,   cls: 'tl', name: '葫蘆' },
+  { id: 'coin',    svg: SVG.coin,    cls: 'tr', name: '金錢' },
+  { id: 'crab',    svg: SVG.crab,    cls: 'b1', name: '蟹' },
+  { id: 'fish',    svg: SVG.fish,    cls: 'b2', name: '魚' },
+  { id: 'chicken', svg: SVG.chicken, cls: 'b3', name: '雞' },
+  { id: 'shrimp',  svg: SVG.shrimp,  cls: 'b4', name: '蝦' }
+];
+
+var START_BALANCE = 1000;
+var CHIP_VALUES = [10, 50, 100];
+var balance = START_BALANCE;
+var chip = 10;
+var bets = {};
+var rolling = false;
+var soloDice = null;
+var soloHits = [];
+var soloResultHTML = '<span class="muted">點圖案下注，再按「搖骰」</span>';
+
+// 線上模式：點對點連線（PeerJS），房主是唯一權威，負責所有玩家狀態與派彩
+var mode = 'solo';           // 'solo' | 'online'
+var onlineRole = null;       // null | 'host' | 'guest'
+var peer = null;
+var hostConn = null;         // guest 連去房主的連線
+var guestConns = {};         // host：playerId -> 連線
+var roomCode = '';
+var myId = '';
+var myName = '';
+var onlineState = null;      // 全枱狀態快照（房主權威，guest 收到的副本）
+var connecting = false;
+var intentionalLeave = false;
+var connectTimer = null;
+var createAttempts = 0;
+var diceAnim = null;
+var lastNoticeId = 0;
+var noticeCounter = 0;
+var lastShownRound = 0;
+var pendingAction = '';
+var PEER_PREFIX = 'fsc-hk-';
+var ROOM_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+function $(id) { return document.getElementById(id); }
+var diceEls = document.querySelectorAll('#diceArea .die');
+
+function buildBoard() {
+  var board = $('board');
+  board.innerHTML = '';
+  var center = document.createElement('div');
+  center.className = 'center-title';
+  center.setAttribute('role', 'img');
+  center.setAttribute('aria-label', '大公無私，翹骰不算');
+  center.innerHTML = '<span class="center-line" aria-hidden="true">大公無私</span>' +
+    '<span class="center-line" aria-hidden="true">翹骰不算</span>';
+  board.appendChild(center);
+
+  SYMBOLS.forEach(function (s) {
+    var cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'cell ' + s.cls;
+    cell.dataset.id = s.id;
+    cell.setAttribute('aria-label', '押' + s.name);
+    cell.innerHTML = '<span class="name">' + s.name + '</span>' + s.svg +
+      '<span class="amt" id="bet-' + s.id + '"></span>';
+    cell.addEventListener('click', function () { placeBet(s.id); });
+    board.appendChild(cell);
+  });
+}
+
+function totalBet() {
+  return Object.keys(bets).reduce(function (a, k) { return a + bets[k]; }, 0);
+}
+
+function symbolById(id) {
+  for (var i = 0; i < SYMBOLS.length; i++) if (SYMBOLS[i].id === id) return SYMBOLS[i];
+  return null;
+}
+
+function safeNumber(value, fallback) {
+  var n = Number(value);
+  return isFinite(n) ? n : (fallback || 0);
+}
+
+function betsTotal(b) {
+  return Object.keys(b || {}).reduce(function (a, k) {
+    return a + Math.max(0, safeNumber(b[k], 0));
+  }, 0);
+}
+
+function ownPlayer() {
+  if (!onlineState) return null;
+  for (var i = 0; i < onlineState.players.length; i++) {
+    if (onlineState.players[i].id === myId) return onlineState.players[i];
+  }
+  return null;
+}
+
+function isOnlineConnected() {
+  return mode === 'online' && !!onlineRole && !!onlineState && !!ownPlayer();
+}
+
+function clearHits() {
+  document.querySelectorAll('.cell.hit').forEach(function (c) { c.classList.remove('hit'); });
+}
+
+function markHits(diceIds) {
+  clearHits();
+  (diceIds || []).forEach(function (id) {
+    var cell = document.querySelector('.cell[data-id="' + id + '"]');
+    if (cell) cell.classList.add('hit');
+  });
+}
+
+function updateUI() {
+  var online = mode === 'online';
+  var me = online ? ownPlayer() : null;
+  var myBets = online ? (me ? me.bets : {}) : bets;
+  $('balance').textContent = online ? (me ? me.balance : '—') : balance;
+  $('totalBet').textContent = betsTotal(myBets);
+
+  SYMBOLS.forEach(function (s) {
+    var el = $('bet-' + s.id);
+    var cell = document.querySelector('.cell[data-id="' + s.id + '"]');
+    var mine = myBets[s.id] || 0;
+    var tableTotal = 0;
+    if (online && onlineState) {
+      onlineState.players.forEach(function (p) { tableTotal += (p.bets[s.id] || 0); });
+    }
+    if (el) {
+      el.textContent = '';
+      var allSpan = function (text) {
+        var span = document.createElement('span');
+        span.className = 'all';
+        span.textContent = text;
+        return span;
+      };
+      if (!online) {
+        el.textContent = mine ? '押 ' + mine : '';
+      } else if (mine && tableTotal > mine) {
+        el.appendChild(document.createTextNode('你 ' + mine + ' '));
+        el.appendChild(allSpan('/ 共 ' + tableTotal));
+      } else if (mine) {
+        el.textContent = '你 ' + mine;
+      } else if (tableTotal) {
+        el.appendChild(allSpan('共 ' + tableTotal));
+      }
+    }
+    if (cell) {
+      cell.classList.toggle('active', mine > 0);
+      cell.classList.toggle('others', online && tableTotal > mine);
+    }
+  });
+
+  var phase = online && onlineState ? onlineState.phase : 'betting';
+  var busy = online ? (phase === 'rolling' || !isOnlineConnected()) : rolling;
+  $('clearBtn').disabled = busy || betsTotal(myBets) === 0;
+  $('resetBtn').disabled = online ? (phase === 'rolling' || !isOnlineConnected()) : rolling;
+  $('resetBtn').textContent = !online ? '重新開始' : (onlineRole === 'host' ? '重置全枱' : '離開房間');
+
+  var rollBtn = $('rollBtn');
+  if (!online) {
+    rollBtn.textContent = '搖 骰';
+    rollBtn.disabled = rolling || balance + totalBet() <= 0;
+  } else if (onlineRole === 'host') {
+    rollBtn.textContent = phase === 'rolling' ? '搖骰中…' : '搖 骰';
+    rollBtn.disabled = busy;
+  } else {
+    rollBtn.textContent = phase === 'rolling' ? '開骰中…' : '等房主搖骰';
+    rollBtn.disabled = true;
+  }
+
+  renderPlayers();
+}
+
+function renderPlayers() {
+  var panel = $('playersPanel');
+  var list = $('playersList');
+  if (mode !== 'online' || !onlineState) { panel.hidden = true; list.innerHTML = ''; return; }
+  panel.hidden = false;
+  $('playersTitle').textContent = '玩家（' + onlineState.players.length + ' 人）' +
+    (onlineState.phase === 'rolling' ? ' · 開骰中…' : ' · 下注中');
+  list.innerHTML = '';
+  onlineState.players.forEach(function (p) {
+    var card = document.createElement('div');
+    card.className = 'player-card' + (p.id === myId ? ' me' : '');
+
+    var nameRow = document.createElement('div');
+    nameRow.className = 'player-name';
+    var nm = document.createElement('span');
+    nm.className = 'nm';
+    nm.textContent = p.name;
+    nameRow.appendChild(nm);
+    if (p.host) {
+      var hb = document.createElement('span');
+      hb.className = 'badge'; hb.textContent = '房主';
+      nameRow.appendChild(hb);
+    }
+    if (p.id === myId) {
+      var yb = document.createElement('span');
+      yb.className = 'badge you'; yb.textContent = '你';
+      nameRow.appendChild(yb);
+    }
+    card.appendChild(nameRow);
+
+    var stats = document.createElement('div');
+    stats.className = 'player-stats';
+    var bet = betsTotal(p.bets);
+    var strongNum = function (value) {
+      var strong = document.createElement('strong');
+      strong.textContent = String(safeNumber(value, 0));
+      return strong;
+    };
+    stats.appendChild(document.createTextNode('籌碼 '));
+    stats.appendChild(strongNum(p.balance));
+    stats.appendChild(document.createTextNode(' · 下注 '));
+    stats.appendChild(strongNum(bet));
+    if (typeof p.lastNet === 'number') {
+      var net = document.createElement('span');
+      net.className = p.lastNet > 0 ? 'win' : (p.lastNet < 0 ? 'lose' : 'muted');
+      net.textContent = ' · 上局 ' + (p.lastNet > 0 ? '+' : '') + p.lastNet;
+      stats.appendChild(net);
+    }
+    card.appendChild(stats);
+    list.appendChild(card);
+  });
+}
+
+function placeBet(id) {
+  if (mode === 'online') {
+    if (!isOnlineConnected()) {
+      setOnlineStatus('請先建立或加入房間，先可以下注。', 'error');
+      return;
+    }
+    if (onlineState.phase === 'rolling') return;
+    if (onlineRole === 'host') {
+      hostPlaceBet(myId, id, chip);
+    } else if (hostConn && hostConn.open) {
+      hostConn.send({ type: 'bet', symbol: id, chip: chip });
+    } else {
+      setOnlineStatus('與房主的連線已中斷，請重新加入房間。', 'error');
+    }
+    return;
+  }
+  if (rolling) return;
+  clearHits(); soloHits = [];
+  if (balance < chip) {
+    $('result').innerHTML = '<span class="lose">籌碼不足，押唔到 ' + chip + '</span>' +
+      (balance > 0 ? '<span class="muted">試下揀細啲嘅籌碼</span>' : '<span class="muted">按「重新開始」再嚟過</span>');
+    soloResultHTML = $('result').innerHTML;
+    return;
+  }
+  balance -= chip;
+  bets[id] = (bets[id] || 0) + chip;
+  updateUI();
+}
+
+function clearBets() {
+  if (mode === 'online') {
+    if (!isOnlineConnected() || onlineState.phase === 'rolling') return;
+    if (onlineRole === 'host') {
+      hostClearBets(myId);
+    } else if (hostConn && hostConn.open) {
+      hostConn.send({ type: 'clear' });
+    }
+    return;
+  }
+  if (rolling) return;
+  clearHits(); soloHits = [];
+  balance += totalBet();
+  bets = {};
+  updateUI();
+}
+
+function resetGame() {
+  if (mode === 'online') {
+    if (!isOnlineConnected() || onlineState.phase === 'rolling') return;
+    if (onlineRole === 'host') {
+      hostResetTable();
+    } else {
+      leaveRoom(true);
+    }
+    return;
+  }
+  if (rolling) return;
+  clearHits(); soloHits = [];
+  balance = START_BALANCE;
+  bets = {};
+  soloDice = null;
+  diceEls.forEach(function (d) { d.innerHTML = '—'; });
+  soloResultHTML = '<span class="muted">重新開始，籌碼 ' + START_BALANCE + '。點圖案下注，再按「搖骰」</span>';
+  $('result').innerHTML = soloResultHTML;
+  updateUI();
+}
+
+function randomSymbol() {
+  return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+}
+
+function startDiceAnimation() {
+  stopDiceAnimation();
+  diceEls.forEach(function (d) { d.classList.add('rolling'); });
+  diceAnim = setInterval(function () {
+    diceEls.forEach(function (d) { d.innerHTML = randomSymbol().svg; });
+  }, 70);
+}
+
+function stopDiceAnimation() {
+  if (diceAnim) { clearInterval(diceAnim); diceAnim = null; }
+  diceEls.forEach(function (d) { d.classList.remove('rolling'); });
+}
+
+function showDice(diceIds) {
+  stopDiceAnimation();
+  if (!diceIds || !diceIds.length) {
+    diceEls.forEach(function (d) { d.innerHTML = '—'; });
+    return;
+  }
+  diceEls.forEach(function (d, i) {
+    var sym = symbolById(diceIds[i]);
+    d.innerHTML = sym ? sym.svg : '—';
+  });
+}
+
+function doRoll() {
+  if (mode === 'online') {
+    if (onlineRole === 'host') hostRoll();
+    return;
+  }
+  if (rolling) return;
+  var stakedTotal = totalBet();
+  if (stakedTotal === 0) {
+    $('result').innerHTML = '<span class="lose">請先下注</span><span class="muted">點下面任何一個圖案落注</span>';
+    soloResultHTML = $('result').innerHTML;
+    return;
+  }
+  clearHits(); soloHits = [];
+  rolling = true;
+  updateUI();
+  $('result').innerHTML = '<span class="muted">搖骰中…</span>';
+  startDiceAnimation();
+
+  setTimeout(function () {
+    var result = [randomSymbol(), randomSymbol(), randomSymbol()];
+    soloDice = result.map(function (r) { return r.id; });
+    showDice(soloDice);
+
+    // 標準派彩：中 1／2／3 隻贏 1／2／3 倍，另退回本金
+    var totalReturn = 0;
+    var details = [];
+    SYMBOLS.forEach(function (sym) {
+      var betAmt = bets[sym.id] || 0;
+      if (!betAmt) return;
+      var count = result.filter(function (r) { return r.id === sym.id; }).length;
+      if (count === 0) {
+        details.push('<span class="lose">' + sym.name + '：輸 ' + betAmt + '</span>');
+      } else {
+        var win = betAmt * count;
+        totalReturn += betAmt + win;
+        details.push('<span class="win">' + sym.name + ' ×' + count + '：贏 ' + win + '（連本金退回 ' + (betAmt + win) + '）</span>');
+        soloHits.push(sym.id);
+        var cell = document.querySelector('.cell[data-id="' + sym.id + '"]');
+        if (cell) cell.classList.add('hit');
+      }
+    });
+
+    balance += totalReturn;
+    bets = {};
+    rolling = false;
+
+    var net = totalReturn - stakedTotal;
+    var summary = totalReturn > 0
+      ? '<span class="' + (net >= 0 ? 'win' : 'lose') + '">退回 ' + totalReturn + '（淨 ' + (net >= 0 ? '+' : '') + net + '）</span>'
+      : '<span class="lose">無中獎（淨 -' + stakedTotal + '）</span>';
+    $('result').innerHTML = '<span>' + details.join('　') + '</span><hr>' + summary;
+    if (balance <= 0) {
+      $('result').innerHTML += '<span class="lose">籌碼耗盡，按「重新開始」再嚟過</span>';
+    }
+    soloResultHTML = $('result').innerHTML;
+    updateUI();
+  }, 850);
+}
+
+// ---------- 線上模式：介面與連線管理 ----------
+function setOnlineStatus(text, kind) {
+  var el = $('onlineStatus');
+  el.textContent = text || '';
+  el.className = 'online-status' + (kind ? ' ' + kind : '');
+}
+
+function normalizeRoomCode(value) {
+  return String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+}
+
+function isValidRoomCode(code) {
+  if (!code || code.length !== 6) return false;
+  for (var i = 0; i < code.length; i++) {
+    if (ROOM_ALPHABET.indexOf(code[i]) === -1) return false;
+  }
+  return true;
+}
+
+function generateRoomCode() {
+  var code = '';
+  for (var i = 0; i < 6; i++) {
+    code += ROOM_ALPHABET[Math.floor(Math.random() * ROOM_ALPHABET.length)];
+  }
+  return code;
+}
+
+function peerIdFor(code) { return PEER_PREFIX + code.toLowerCase(); }
+
+function inviteUrl() {
+  try {
+    var url = new URL(window.location.href);
+    url.searchParams.set('room', roomCode);
+    url.hash = '';
+    return url.toString();
+  } catch (e) {
+    return '?room=' + roomCode;
+  }
+}
+
+function readName() {
+  var name = $('nameInput').value.trim().slice(0, 12);
+  if (!name) {
+    setOnlineStatus('請先輸入你的名字。', 'error');
+    $('nameInput').focus();
+    return '';
+  }
+  return name;
+}
+
+function setConnectingUI() {
+  var busy = connecting || !!onlineRole;
+  $('createRoomBtn').disabled = busy;
+  $('joinRoomBtn').disabled = busy;
+  $('nameInput').disabled = connecting;
+  $('roomCodeInput').disabled = connecting;
+  $('createRoomBtn').textContent = connecting && pendingAction === 'create' ? '建立中…' : '建立房間';
+  $('joinRoomBtn').textContent = connecting && pendingAction === 'join' ? '加入中…' : '加入房間';
+}
+
+function showRoomInfo() {
+  $('onlineSetup').hidden = true;
+  $('roomInfo').hidden = false;
+  $('roomCodeText').textContent = roomCode;
+  $('inviteLink').value = inviteUrl();
+}
+
+function showOnlineSetup() {
+  $('onlineSetup').hidden = false;
+  $('roomInfo').hidden = true;
+}
+
+function updateModeUI() {
+  var online = mode === 'online';
+  $('soloTab').classList.toggle('selected', !online);
+  $('onlineTab').classList.toggle('selected', online);
+  $('soloTab').setAttribute('aria-pressed', online ? 'false' : 'true');
+  $('onlineTab').setAttribute('aria-pressed', online ? 'true' : 'false');
+  $('onlinePanel').hidden = !online;
+  $('gameArea').hidden = online && !isOnlineConnected();
+  setConnectingUI();
+  updateUI();
+}
+
+function setMode(next) {
+  if (next === mode) { updateModeUI(); return; }
+  if (next === 'solo') {
+    if (onlineRole || connecting) leaveRoom(false);
+    mode = 'solo';
+    showDice(soloDice);
+    markHits(soloHits);
+    $('result').innerHTML = soloResultHTML;
+    updateModeUI();
+    return;
+  }
+  mode = 'online';
+  if (!onlineRole && !connecting && !$('onlineStatus').textContent) {
+    setOnlineStatus('建立房間邀請朋友，或輸入房間碼加入朋友的房間。');
+  }
+  if (isOnlineConnected()) applyOnlineState(onlineState);
+  updateModeUI();
+}
+
+function clearConnectTimer() {
+  if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
+}
+
+function cleanupConnection() {
+  clearConnectTimer();
+  stopDiceAnimation();
+  var oldPeer = peer;
+  peer = null;
+  hostConn = null;
+  guestConns = {};
+  onlineRole = null;
+  onlineState = null;
+  myId = '';
+  connecting = false;
+  pendingAction = '';
+  lastShownRound = 0;
+  lastNoticeId = 0;
+  noticeCounter = 0;
+  if (oldPeer) {
+    try { oldPeer.destroy(); } catch (e) { /* 已斷線 */ }
+  }
+}
+
+function failOnline(message) {
+  intentionalLeave = true;
+  cleanupConnection();
+  intentionalLeave = false;
+  roomCode = normalizeRoomCode($('roomCodeInput').value);
+  showOnlineSetup();
+  clearHits();
+  setOnlineStatus(message, 'error');
+  updateModeUI();
+}
+
+function leaveRoom(showMessage) {
+  if (!onlineRole && !connecting) return;
+  intentionalLeave = true;
+  var oldPeer = peer;
+  try {
+    if (onlineRole === 'host') {
+      Object.keys(guestConns).forEach(function (id) {
+        var conn = guestConns[id];
+        if (conn && conn.open) conn.send({ type: 'room-closed' });
+      });
+    } else if (hostConn && hostConn.open) {
+      hostConn.send({ type: 'leave' });
+    }
+  } catch (e) { /* 對方可能已離線 */ }
+
+  peer = null;
+  hostConn = null;
+  guestConns = {};
+  onlineRole = null;
+  onlineState = null;
+  myId = '';
+  connecting = false;
+  pendingAction = '';
+  lastShownRound = 0;
+  lastNoticeId = 0;
+  noticeCounter = 0;
+  clearConnectTimer();
+  stopDiceAnimation();
+  clearHits();
+  if (oldPeer) {
+    setTimeout(function () {
+      try { oldPeer.destroy(); } catch (e) { /* 已斷線 */ }
+    }, 250);
+  }
+  intentionalLeave = false;
+  if (mode === 'online') {
+    showOnlineSetup();
+    if (showMessage) {
+      setOnlineStatus('你已離開房間。可以建立新房間，或加入其他房間。');
+    }
+    updateModeUI();
+  }
+}
+
+function copyInviteLink() {
+  var input = $('inviteLink');
+  var done = function () { setOnlineStatus('邀請連結已複製，傳給朋友便可加入。', 'ok'); };
+  var fallback = function () {
+    input.focus();
+    input.select();
+    try {
+      if (document.execCommand('copy')) { done(); return; }
+    } catch (e) { /* 改為手動複製 */ }
+    setOnlineStatus('未能自動複製，請長按或右鍵複製上面的邀請連結。', 'error');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(input.value).then(done, fallback);
+  } else {
+    fallback();
+  }
+}
+
+// ---------- 線上模式：房主權威邏輯 ----------
+function findPlayer(state, id) {
+  if (!state) return null;
+  for (var i = 0; i < state.players.length; i++) {
+    if (state.players[i].id === id) return state.players[i];
+  }
+  return null;
+}
+
+function uniquePlayerName(name, exceptId) {
+  var base = String(name || '玩家').trim().slice(0, 12) || '玩家';
+  var candidate = base;
+  var n = 2;
+  while (onlineState.players.some(function (p) { return p.id !== exceptId && p.name === candidate; })) {
+    candidate = base + '（' + n + '）';
+    n++;
+  }
+  return candidate;
+}
+
+function syncHostState(noticeText, noticeKind) {
+  if (onlineRole !== 'host' || !onlineState) return;
+  if (noticeText) {
+    noticeCounter++;
+    onlineState.notice = { id: noticeCounter, text: noticeText, kind: noticeKind || '' };
+  }
+  var msg = { type: 'state', roomCode: roomCode, state: onlineState };
+  Object.keys(guestConns).forEach(function (id) {
+    var conn = guestConns[id];
+    if (conn && conn.open) {
+      try { conn.send(msg); } catch (e) { /* 之後由 close 事件清理 */ }
+    }
+  });
+  applyOnlineState(onlineState);
+}
+
+function sendHostError(playerId, message) {
+  if (playerId === myId) {
+    $('result').innerHTML = '<span class="lose"></span>';
+    $('result').firstChild.textContent = message;
+    return;
+  }
+  var conn = guestConns[playerId];
+  if (conn && conn.open) conn.send({ type: 'error', message: message });
+}
+
+function hostPlaceBet(playerId, symbolId, chipValue) {
+  if (!onlineState || onlineState.phase === 'rolling') return;
+  var player = findPlayer(onlineState, playerId);
+  if (!player || !symbolById(symbolId) || CHIP_VALUES.indexOf(chipValue) === -1) return;
+  if (player.balance < chipValue) {
+    sendHostError(playerId, player.balance > 0
+      ? '籌碼不足，押不到 ' + chipValue + '，請揀細一點的籌碼。'
+      : '你的籌碼已耗盡，請等房主重置全枱。');
+    return;
+  }
+  player.balance -= chipValue;
+  player.bets[symbolId] = (player.bets[symbolId] || 0) + chipValue;
+  onlineState.showHits = false;
+  syncHostState();
+}
+
+function hostClearBets(playerId) {
+  if (!onlineState || onlineState.phase === 'rolling') return;
+  var player = findPlayer(onlineState, playerId);
+  if (!player) return;
+  player.balance += betsTotal(player.bets);
+  player.bets = {};
+  syncHostState();
+}
+
+function hostResetTable() {
+  if (!onlineState || onlineState.phase === 'rolling') return;
+  onlineState.phase = 'betting';
+  onlineState.dice = null;
+  onlineState.lastResult = null;
+  onlineState.showHits = false;
+  onlineState.round = 1;
+  onlineState.players.forEach(function (p) {
+    p.balance = START_BALANCE;
+    p.bets = {};
+    p.lastNet = null;
+  });
+  lastShownRound = 0;
+  syncHostState('房主已重置全枱，每位玩家回復 ' + START_BALANCE + ' 籌碼。', 'ok');
+}
+
+function hostRoll() {
+  if (onlineRole !== 'host' || !onlineState || onlineState.phase === 'rolling') return;
+  var tableTotal = onlineState.players.reduce(function (sum, p) { return sum + betsTotal(p.bets); }, 0);
+  if (tableTotal === 0) {
+    $('result').innerHTML = '<span class="lose">全枱未有人下注</span><span class="muted">請先點圖案下注，再按「搖骰」</span>';
+    return;
+  }
+  onlineState.phase = 'rolling';
+  onlineState.showHits = false;
+  syncHostState('房主正在搖骰…');
+
+  setTimeout(function () {
+    if (onlineRole !== 'host' || !onlineState || onlineState.phase !== 'rolling') return;
+    var dice = [randomSymbol().id, randomSymbol().id, randomSymbol().id];
+    var outcomes = onlineState.players.map(function (player) {
+      var staked = betsTotal(player.bets);
+      var returned = 0;
+      var details = [];
+      SYMBOLS.forEach(function (sym) {
+        var betAmt = player.bets[sym.id] || 0;
+        if (!betAmt) return;
+        var count = dice.filter(function (id) { return id === sym.id; }).length;
+        var win = betAmt * count;
+        if (count > 0) returned += betAmt + win;
+        details.push({ symbol: sym.id, count: count, bet: betAmt, win: win });
+      });
+      player.balance += returned;
+      player.lastNet = returned - staked;
+      player.bets = {};
+      return {
+        id: player.id, name: player.name, host: !!player.host,
+        staked: staked, returned: returned, net: returned - staked, details: details
+      };
+    });
+    onlineState.dice = dice;
+    onlineState.lastResult = { round: onlineState.round, dice: dice, outcomes: outcomes };
+    onlineState.round += 1;
+    onlineState.phase = 'betting';
+    onlineState.showHits = true;
+    syncHostState('開骰完成，可以開始下一局下注。', 'ok');
+  }, 900);
+}
+
+function removeGuest(playerId) {
+  if (onlineRole !== 'host' || !onlineState) return;
+  var player = findPlayer(onlineState, playerId);
+  delete guestConns[playerId];
+  if (!player) return;
+  onlineState.players = onlineState.players.filter(function (p) { return p.id !== playerId; });
+  syncHostState(player.name + ' 已離開房間。');
+}
+
+function setupHostConnection(conn) {
+  var playerId = conn.peer;
+  conn.on('data', function (msg) {
+    if (onlineRole !== 'host' || !onlineState || !msg || typeof msg !== 'object') return;
+    if (msg.type === 'join') {
+      var existing = findPlayer(onlineState, playerId);
+      if (!existing && onlineState.players.length >= 8) {
+        try { conn.send({ type: 'error', fatal: true, message: '房間已滿（最多 8 人），請等有人離開再加入。' }); } catch (e) {}
+        setTimeout(function () { try { conn.close(); } catch (e) {} }, 200);
+        return;
+      }
+      guestConns[playerId] = conn;
+      var name = uniquePlayerName(msg.name, playerId);
+      if (existing) {
+        existing.name = name;
+        syncHostState(name + ' 已重新連線。', 'ok');
+      } else {
+        onlineState.players.push({
+          id: playerId, name: name, balance: START_BALANCE, bets: {}, host: false, lastNet: null
+        });
+        syncHostState(name + ' 加入了房間。', 'ok');
+      }
+    } else if (msg.type === 'bet') {
+      hostPlaceBet(playerId, msg.symbol, msg.chip);
+    } else if (msg.type === 'clear') {
+      hostClearBets(playerId);
+    } else if (msg.type === 'leave') {
+      removeGuest(playerId);
+    }
+  });
+  conn.on('close', function () { removeGuest(playerId); });
+  conn.on('error', function () { removeGuest(playerId); });
+}
+
+// ---------- 線上模式：狀態同步與開房／入房 ----------
+function renderOnlineResult(state) {
+  var result = state.lastResult;
+  var box = $('result');
+  box.innerHTML = '';
+  if (!result) {
+    box.innerHTML = onlineRole === 'host'
+      ? '<span class="muted">點圖案下注，等朋友落注後按「搖骰」為全枱開骰</span>'
+      : '<span class="muted">點圖案下注，等房主按「搖骰」開骰</span>';
+    return;
+  }
+
+  var diceNames = result.dice.map(function (id) {
+    var sym = symbolById(id);
+    return sym ? sym.name : id;
+  }).join('、');
+  var head = document.createElement('span');
+  head.textContent = '第 ' + result.round + ' 局開骰：' + diceNames;
+  box.appendChild(head);
+  box.appendChild(document.createElement('hr'));
+
+  var list = document.createElement('div');
+  list.className = 'outcome-list';
+  result.outcomes.forEach(function (o) {
+    var row = document.createElement('div');
+    row.className = 'outcome-row';
+    var who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = o.name + (o.id === myId ? '（你）' : '') + (o.host ? '（房主）' : '');
+    var net = document.createElement('span');
+    if (o.staked === 0) {
+      net.className = 'muted';
+      net.textContent = '無下注';
+    } else if (o.net > 0) {
+      net.className = 'win';
+      net.textContent = '淨 +' + o.net + '（退回 ' + o.returned + '）';
+    } else if (o.net < 0) {
+      net.className = 'lose';
+      net.textContent = '淨 ' + o.net;
+    } else {
+      net.className = 'muted';
+      net.textContent = '淨 0（退回 ' + o.returned + '）';
+    }
+    row.appendChild(who);
+    row.appendChild(net);
+    list.appendChild(row);
+  });
+  box.appendChild(list);
+
+  var mine = null;
+  result.outcomes.forEach(function (o) { if (o.id === myId) mine = o; });
+  if (mine && mine.details.length) {
+    var detailText = mine.details.map(function (d) {
+      var sym = symbolById(d.symbol);
+      var name = sym ? sym.name : d.symbol;
+      return d.count > 0
+        ? name + ' ×' + d.count + ' 贏 ' + d.win
+        : name + ' 輸 ' + d.bet;
+    }).join('　');
+    var detail = document.createElement('span');
+    detail.className = 'muted';
+    detail.textContent = '你的注：' + detailText;
+    box.appendChild(detail);
+  }
+  var me = ownPlayer();
+  if (me && me.balance <= 0 && betsTotal(me.bets) === 0) {
+    var broke = document.createElement('span');
+    broke.className = 'lose';
+    broke.textContent = onlineRole === 'host'
+      ? '你的籌碼已耗盡，可按「重置全枱」再開新局。'
+      : '你的籌碼已耗盡，請等房主重置全枱。';
+    box.appendChild(broke);
+  }
+}
+
+
+function sanitizeBets(raw) {
+  var clean = {};
+  if (!raw || typeof raw !== 'object') return clean;
+  SYMBOLS.forEach(function (sym) {
+    var value = Math.max(0, Math.floor(safeNumber(raw[sym.id], 0)));
+    if (value > 0) clean[sym.id] = Math.min(value, 1000000);
+  });
+  return clean;
+}
+
+function sanitizeDice(raw) {
+  if (!Array.isArray(raw) || raw.length !== 3) return null;
+  var dice = raw.map(function (id) { return symbolById(id) ? id : null; });
+  return dice.indexOf(null) === -1 ? dice : null;
+}
+
+function sanitizeState(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.players)) return null;
+  var players = raw.players.slice(0, 8).map(function (p) {
+    p = (p && typeof p === 'object') ? p : {};
+    return {
+      id: String(p.id || '').slice(0, 80),
+      name: String(p.name || '玩家').slice(0, 24) || '玩家',
+      balance: Math.max(0, Math.min(1000000, Math.floor(safeNumber(p.balance, 0)))),
+      bets: sanitizeBets(p.bets),
+      host: !!p.host,
+      lastNet: (p.lastNet === null || p.lastNet === undefined)
+        ? null : Math.max(-1000000, Math.min(1000000, Math.floor(safeNumber(p.lastNet, 0))))
+    };
+  }).filter(function (p) { return p.id; });
+  if (!players.length) return null;
+
+  var lastResult = null;
+  if (raw.lastResult && typeof raw.lastResult === 'object') {
+    var dice = sanitizeDice(raw.lastResult.dice);
+    if (dice && Array.isArray(raw.lastResult.outcomes)) {
+      lastResult = {
+        round: Math.max(1, Math.floor(safeNumber(raw.lastResult.round, 1))),
+        dice: dice,
+        outcomes: raw.lastResult.outcomes.slice(0, 8).map(function (o) {
+          o = (o && typeof o === 'object') ? o : {};
+          return {
+            id: String(o.id || '').slice(0, 80),
+            name: String(o.name || '玩家').slice(0, 24) || '玩家',
+            host: !!o.host,
+            staked: Math.max(0, Math.floor(safeNumber(o.staked, 0))),
+            returned: Math.max(0, Math.floor(safeNumber(o.returned, 0))),
+            net: Math.floor(safeNumber(o.net, 0)),
+            details: Array.isArray(o.details) ? o.details.slice(0, 6).map(function (d) {
+              d = (d && typeof d === 'object') ? d : {};
+              return {
+                symbol: symbolById(d.symbol) ? d.symbol : '',
+                count: Math.max(0, Math.min(3, Math.floor(safeNumber(d.count, 0)))),
+                bet: Math.max(0, Math.floor(safeNumber(d.bet, 0))),
+                win: Math.max(0, Math.floor(safeNumber(d.win, 0)))
+              };
+            }).filter(function (d) { return d.symbol; }) : []
+          };
+        })
+      };
+    }
+  }
+
+  return {
+    phase: raw.phase === 'rolling' ? 'rolling' : 'betting',
+    round: Math.max(1, Math.floor(safeNumber(raw.round, 1))),
+    dice: sanitizeDice(raw.dice),
+    lastResult: lastResult,
+    showHits: !!raw.showHits,
+    notice: (raw.notice && typeof raw.notice === 'object') ? {
+      id: Math.max(0, Math.floor(safeNumber(raw.notice.id, 0))),
+      text: String(raw.notice.text || '').slice(0, 120),
+      kind: raw.notice.kind === 'ok' || raw.notice.kind === 'error' ? raw.notice.kind : ''
+    } : null,
+    players: players
+  };
+}
+
+function applyOnlineState(rawState) {
+  var state = sanitizeState(rawState);
+  if (!state) return;
+  var prevPhase = onlineState ? onlineState.phase : null;
+  onlineState = state;
+
+  if (state.notice && state.notice.id > lastNoticeId) {
+    lastNoticeId = state.notice.id;
+    setOnlineStatus(state.notice.text, state.notice.kind || '');
+  }
+
+  if (state.phase === 'rolling') {
+    if (prevPhase !== 'rolling') {
+      clearHits();
+      startDiceAnimation();
+      $('result').innerHTML = '<span class="muted">搖骰中…等開骰</span>';
+    }
+  } else {
+    showDice(state.dice);
+    if (state.showHits && state.dice) markHits(state.dice);
+    else clearHits();
+    if (state.lastResult) {
+      if (prevPhase === 'rolling' || state.lastResult.round !== lastShownRound) {
+        lastShownRound = state.lastResult.round;
+        renderOnlineResult(state);
+      }
+    } else if (!state.dice) {
+      lastShownRound = 0;
+      renderOnlineResult(state);
+    }
+  }
+  updateModeUI();
+}
+
+function peerUnavailableMessage() {
+  return '連線服務暫時未能使用，請檢查網絡後再試。你仍可切換到「單人玩」。';
+}
+
+function handlePeerError(err, context) {
+  var type = err && err.type ? err.type : '';
+  if (context === 'host' && connecting && type === 'unavailable-id' && createAttempts < 5) {
+    createAttempts++;
+    var oldPeer = peer;
+    peer = null;
+    if (oldPeer) { try { oldPeer.destroy(); } catch (e) {} }
+    attemptCreateRoom();
+    return;
+  }
+  if (connecting) {
+    if (type === 'peer-unavailable') {
+      failOnline('找不到這個房間：房間碼可能不正確，或房主已離線。請檢查後再試。');
+    } else if (type === 'browser-incompatible') {
+      failOnline('此瀏覽器不支援線上連線，請改用較新的瀏覽器，或切換到「單人玩」。');
+    } else {
+      failOnline(peerUnavailableMessage());
+    }
+    return;
+  }
+  if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed') {
+    setOnlineStatus('連線服務暫時中斷，正在嘗試重新連接；已連線的玩家通常不受影響。', 'error');
+  }
+}
+
+function watchPeer(p, context) {
+  p.on('error', function (err) {
+    if (peer === p) handlePeerError(err, context);
+  });
+  p.on('disconnected', function () {
+    if (peer !== p || intentionalLeave) return;
+    if (!connecting) {
+      setOnlineStatus('與連線服務暫時中斷，正在嘗試重新連接…', 'error');
+    }
+    try { p.reconnect(); } catch (e) { /* 等待逾時或錯誤事件 */ }
+  });
+}
+
+function startConnectTimer(message) {
+  clearConnectTimer();
+  connectTimer = setTimeout(function () {
+    if (connecting) failOnline(message);
+  }, 15000);
+}
+
+function attemptCreateRoom() {
+  roomCode = generateRoomCode();
+  var p;
+  try {
+    p = new Peer(peerIdFor(roomCode), { debug: 0 });
+  } catch (e) {
+    failOnline(peerUnavailableMessage());
+    return;
+  }
+  peer = p;
+  watchPeer(p, 'host');
+  p.on('open', function () {
+    if (peer !== p) return;
+    clearConnectTimer();
+    connecting = false;
+    pendingAction = '';
+    onlineRole = 'host';
+    myId = 'host';
+    lastNoticeId = 0;
+    noticeCounter = 0;
+    lastShownRound = 0;
+    onlineState = {
+      phase: 'betting', round: 1, dice: null, lastResult: null,
+      showHits: false, notice: null,
+      players: [{
+        id: 'host', name: myName, balance: START_BALANCE, bets: {}, host: true, lastNet: null
+      }]
+    };
+    showRoomInfo();
+    setOnlineStatus('房間已建立。將房間碼或邀請連結傳給朋友，等他們加入。', 'ok');
+    showDice(null);
+    clearHits();
+    renderOnlineResult(onlineState);
+    updateModeUI();
+  });
+  p.on('connection', function (conn) {
+    if (peer === p) setupHostConnection(conn);
+  });
+}
+
+function createRoom() {
+  if (connecting || onlineRole) return;
+  var name = readName();
+  if (!name) return;
+  if (typeof Peer === 'undefined') {
+    setOnlineStatus(peerUnavailableMessage(), 'error');
+    return;
+  }
+  myName = name;
+  connecting = true;
+  pendingAction = 'create';
+  createAttempts = 0;
+  setOnlineStatus('正在建立房間…');
+  setConnectingUI();
+  startConnectTimer(peerUnavailableMessage());
+  attemptCreateRoom();
+}
+
+function setupGuestConnection(conn) {
+  var joined = false;
+  conn.on('open', function () {
+    if (hostConn !== conn) return;
+    setOnlineStatus('已連到房主，正在加入房間…');
+    conn.send({ type: 'join', name: myName });
+  });
+  conn.on('data', function (msg) {
+    if (hostConn !== conn || !msg || typeof msg !== 'object') return;
+    if (msg.type === 'state') {
+      clearConnectTimer();
+      connecting = false;
+      pendingAction = '';
+      onlineRole = 'guest';
+      if (msg.roomCode) roomCode = msg.roomCode;
+      showRoomInfo();
+      applyOnlineState(msg.state);
+      if (!joined) {
+        joined = true;
+        setOnlineStatus('已加入房間 ' + roomCode + '。點圖案下注，等房主搖骰。', 'ok');
+      }
+    } else if (msg.type === 'error') {
+      if (msg.fatal) {
+        failOnline(msg.message || '未能加入房間，請稍後再試。');
+      } else {
+        $('result').innerHTML = '<span class="lose"></span>';
+        $('result').firstChild.textContent = msg.message || '下注未能完成。';
+      }
+    } else if (msg.type === 'room-closed') {
+      failOnline('房主已離開，房間已關閉。你可以建立新房間，或切換到「單人玩」。');
+    }
+  });
+  conn.on('close', function () {
+    if (hostConn !== conn || intentionalLeave) return;
+    if (connecting) {
+      failOnline('未能加入房間：房間碼可能不正確，或房主已離線。請檢查後再試。');
+    } else if (onlineRole === 'guest') {
+      failOnline('與房主的連線已中斷，房間可能已關閉。你可以重新加入，或切換到「單人玩」。');
+    }
+  });
+  conn.on('error', function () {
+    if (hostConn !== conn || intentionalLeave) return;
+    if (connecting) {
+      failOnline('未能加入房間，請檢查房間碼和網絡後再試。');
+    } else {
+      setOnlineStatus('與房主的連線出現問題，如畫面不再更新，請離開後重新加入。', 'error');
+    }
+  });
+}
+
+function joinRoom() {
+  if (connecting || onlineRole) return;
+  var name = readName();
+  if (!name) return;
+  var code = normalizeRoomCode($('roomCodeInput').value);
+  $('roomCodeInput').value = code;
+  if (!isValidRoomCode(code)) {
+    setOnlineStatus('請輸入正確的 6 位房間碼。', 'error');
+    $('roomCodeInput').focus();
+    return;
+  }
+  if (typeof Peer === 'undefined') {
+    setOnlineStatus(peerUnavailableMessage(), 'error');
+    return;
+  }
+  myName = name;
+  roomCode = code;
+  connecting = true;
+  pendingAction = 'join';
+  setOnlineStatus('正在連接房間 ' + code + '…');
+  setConnectingUI();
+  startConnectTimer('連接房間逾時：房主可能已離線，或網絡不穩定。請稍後再試，或切換到「單人玩」。');
+
+  var p;
+  try {
+    p = new Peer({ debug: 0 });
+  } catch (e) {
+    failOnline(peerUnavailableMessage());
+    return;
+  }
+  peer = p;
+  watchPeer(p, 'guest');
+  p.on('open', function (id) {
+    if (peer !== p) return;
+    myId = id;
+    hostConn = p.connect(peerIdFor(roomCode), {
+      reliable: true,
+      metadata: { name: myName }
+    });
+    setupGuestConnection(hostConn);
+  });
+}
+
+document.querySelectorAll('.chip').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    chip = parseInt(btn.dataset.chip, 10);
+    document.querySelectorAll('.chip').forEach(function (b) {
+      var on = b === btn;
+      b.classList.toggle('selected', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  });
+});
+
+$('rollBtn').addEventListener('click', doRoll);
+$('clearBtn').addEventListener('click', clearBets);
+$('resetBtn').addEventListener('click', resetGame);
+$('soloTab').addEventListener('click', function () { setMode('solo'); });
+$('onlineTab').addEventListener('click', function () { setMode('online'); });
+$('createRoomBtn').addEventListener('click', createRoom);
+$('joinRoomBtn').addEventListener('click', joinRoom);
+$('leaveRoomBtn').addEventListener('click', function () { leaveRoom(true); });
+$('copyInviteBtn').addEventListener('click', copyInviteLink);
+$('nameInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (normalizeRoomCode($('roomCodeInput').value)) joinRoom();
+    else createRoom();
+  }
+});
+$('roomCodeInput').addEventListener('input', function () {
+  this.value = normalizeRoomCode(this.value);
+});
+$('roomCodeInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { e.preventDefault(); joinRoom(); }
+});
+window.addEventListener('beforeunload', function () {
+  try {
+    if (onlineRole === 'host') {
+      Object.keys(guestConns).forEach(function (id) {
+        var conn = guestConns[id];
+        if (conn && conn.open) conn.send({ type: 'room-closed' });
+      });
+    } else if (hostConn && hostConn.open) {
+      hostConn.send({ type: 'leave' });
+    }
+  } catch (e) { /* 頁面正在關閉 */ }
+});
+
+buildBoard();
+updateModeUI();
+
+(function initFromInviteLink() {
+  var invitedCode = '';
+  try {
+    invitedCode = normalizeRoomCode(new URLSearchParams(window.location.search).get('room'));
+  } catch (e) { invitedCode = ''; }
+  if (!isValidRoomCode(invitedCode)) return;
+  $('roomCodeInput').value = invitedCode;
+  setMode('online');
+  setOnlineStatus('已填入邀請房間 ' + invitedCode + '。輸入你的名字，再按「加入房間」便可入枱。', 'ok');
+})();
+</script>
+</body>
+</html>
